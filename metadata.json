@@ -1,0 +1,6 @@
+{
+  "name": "Koalla",
+  "description": "Koalla AI assistant",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

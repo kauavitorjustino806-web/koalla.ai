@@ -1,0 +1,3141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Koalla</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root { --transition-speed: 0.3s; }
+
+        body {
+            transition: color var(--transition-speed) ease, background var(--transition-speed) ease;
+            height: 100dvh;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            background: #f7f7f8 !important;
+            background-attachment: fixed !important;
+            color: #1f2937;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body.theme-dark {
+            background: #000000 !important;
+            background-attachment: fixed !important;
+            color: #e5e7eb;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { width: 6px; }
+        .no-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .no-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.1); border-radius: 10px; }
+        .theme-dark .no-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.2); }
+
+        #sidebar { transition: transform 0.3s ease, background-color var(--transition-speed); }
+        #sidebar.open { transform: translateX(0) !important; }
+        #overlay.open { display: block !important; opacity: 1; pointer-events: auto; }
+
+        .theme-dark #sidebar { background-color: #0a0a0a !important; border-color: #262626 !important; }
+        .theme-dark #sidebar .border-b, .theme-dark #sidebar .border-t { border-color: #374151 !important; }
+        .theme-dark #sidebar .menu-btn:hover { background-color: #1f2937 !important; }
+        .theme-dark #sidebar .menu-btn, .theme-dark #sidebar h3 { color: #e5e7eb !important; }
+
+        .chat-input-wrapper { background-color: rgba(255, 255, 255, 0.9); border: 1px solid rgba(0,0,0,0.1); }
+        .theme-dark .chat-input-wrapper { background-color: #171717 !important; border-color: #262626 !important; }
+        .theme-dark #userInput { color: #ffffff !important; }
+        .theme-dark #userInput::placeholder { color: #9ca3af !important; }
+
+        .support-heart { transition: filter 0.2s; }
+        body.theme-dark .support-heart { filter: grayscale(0) brightness(1.4); }
+        body:not(.theme-dark) .support-heart { filter: none; }
+
+        .plan-card {
+            min-width: 85%; max-width: 320px; flex-shrink: 0;
+            scroll-snap-align: center;
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 1.25rem;
+            padding: 1.25rem;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            min-height: 420px;
+        }
+        .theme-dark .plan-card { background: #171717; border-color: #333; }
+        .plan-card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.25rem; }
+        .plan-card .plan-price { font-size: 1.5rem; font-weight: 800; margin: 0.5rem 0 1rem; }
+        .plan-card ul { font-size: 0.8rem; line-height: 1.5; opacity: 0.85; list-style: none; padding: 0; flex: 1 1 auto; margin-bottom: 0.75rem; }
+        .plan-card ul li { padding: 0.25rem 0; }
+        .plan-card ul li::before { content: "• "; }
+        .plan-no-refund { display: block; margin-top: 0.4rem; font-size: 0.6rem; line-height: 1.3; text-align: center; color: #9ca3af; }
+        .theme-dark .plan-no-refund { color: #6b7280; }
+
+        .msg-bot, .msg-user {
+            max-width: min(85%, 34rem);
+            padding: 0.75rem 1rem;
+            border-radius: 1.15rem;
+            line-height: 1.45;
+            font-size: 0.95rem;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        .msg-bot {
+            background-color: #f3f4f6;
+            border: 1px solid rgba(0,0,0,0.06);
+            border-top-left-radius: 0.35rem;
+            color: #111827;
+        }
+        .msg-user {
+            background-color: #4b5563;
+            color: #ffffff;
+            border-top-right-radius: 0.35rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        .theme-dark .msg-bot { background-color: #262626 !important; border-color: #333 !important; color: #f3f4f6 !important; }
+        .theme-dark .msg-user { background-color: #52525b !important; color: #fff !important; }
+
+        .msg-system {
+            max-width: min(90%, 36rem);
+            margin: 0.25rem auto;
+            text-align: center;
+            font-size: 0.8rem;
+            opacity: 0.75;
+            padding: 0.35rem 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+        .msg-system-koala { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+        .delete-modal-content { background-color: #ffffff; color: #111827; border-color: #e5e7eb; }
+        .delete-modal-cancel { color: #374151; }
+        .delete-modal-confirm { background-color: #6b7280; color: #ffffff; }
+        .delete-modal-confirm:hover { background-color: #4b5563; }
+        .theme-dark .delete-modal-content { background-color: #000000 !important; color: #ffffff !important; border-color: #374151 !important; }
+        .theme-dark .delete-modal-cancel { color: #d1d5db !important; }
+        .theme-dark .delete-modal-confirm { background-color: #4b5563 !important; color: #ffffff !important; }
+        .theme-dark .delete-modal-confirm:hover { background-color: #374151 !important; }
+
+        .theme-option {
+            display: flex; align-items: center; gap: 0.6rem; width: 100%;
+            padding: 0.7rem 0.85rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 500;
+            transition: background 0.15s, color 0.15s; border: 1px solid transparent;
+        }
+        .theme-option.theme-light-opt.active { background: #111827; color: #ffffff; }
+        .theme-option.theme-dark-opt.active { background: #ffffff; color: #111827; }
+        body:not(.theme-dark) .theme-option:not(.active) { color: #4b5563; }
+        body.theme-dark .theme-option:not(.active) { color: #d1d5db; }
+        body.theme-dark .theme-option.theme-light-opt.active { background: #ffffff; color: #111827; }
+        body.theme-dark .theme-option.theme-dark-opt.active { background: #e5e7eb; color: #111827; }
+
+        .history-item { position: relative; display: flex; align-items: center; border-radius: 0.75rem; user-select: none; -webkit-user-select: none; }
+        .history-item.pinned .hist-title::before { content: '📌 '; font-size: 0.75em; }
+        .history-item button.hist-main {
+            flex: 1; min-width: 0; text-align: left; padding: 0.75rem; border-radius: 0.75rem;
+            font-size: 0.875rem; border: none; background: transparent; color: inherit; cursor: pointer; touch-action: manipulation;
+        }
+        .history-item button.hist-main:hover { background: rgba(0,0,0,0.05); }
+        .theme-dark .history-item button.hist-main:hover { background: rgba(255,255,255,0.08); }
+        .history-item.active button.hist-main { background: rgba(0,0,0,0.08); font-weight: 600; }
+        .theme-dark .history-item.active button.hist-main { background: rgba(255,255,255,0.1); }
+        .history-item .chat-more-btn { flex-shrink: 0; padding: 6px; border-radius: 8px; opacity: 0.55; }
+        .history-item .chat-more-btn:hover { opacity: 1; background: rgba(0,0,0,0.06); }
+        .theme-dark .history-item .chat-more-btn:hover { background: rgba(255,255,255,0.1); }
+
+        .chat-context-menu {
+            position: absolute; right: 0.25rem; top: 100%; z-index: 80; min-width: 11rem;
+            background: #fff; border-radius: 0.75rem; box-shadow: 0 8px 28px rgba(0,0,0,0.15);
+            border: 1px solid rgba(0,0,0,0.08); padding: 0.35rem;
+        }
+        .theme-dark .chat-context-menu { background: #1f1f1f; border-color: rgba(255,255,255,0.1); }
+        .chat-context-menu button {
+            display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left;
+            padding: 0.55rem 0.7rem; border: none; background: transparent; border-radius: 0.5rem;
+            font-size: 0.85rem; color: inherit; cursor: pointer;
+        }
+        .chat-context-menu button:hover { background: rgba(0,0,0,0.05); }
+        .theme-dark .chat-context-menu button:hover { background: rgba(255,255,255,0.08); }
+        .chat-context-menu button.danger { color: #dc2626; }
+        .theme-dark .chat-context-menu button.danger { color: #f87171; }
+
+        #deleteChatModal {
+            position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.45); padding: 1rem;
+        }
+        #deleteChatModal.open { display: flex; }
+        #deleteChatModal .modal-card { width: 100%; max-width: 20rem; background: #fff; border-radius: 1rem; padding: 1.25rem; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+        .theme-dark #deleteChatModal .modal-card { background: #1a1a1a; color: #f3f4f6; }
+        #deleteChatModal h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.35rem; }
+        #deleteChatModal p { font-size: 0.85rem; opacity: 0.65; margin-bottom: 1rem; }
+        #deleteChatModal .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+        #deleteChatModal .btn-cancel { padding: 0.5rem 0.9rem; border-radius: 0.65rem; border: none; background: rgba(0,0,0,0.06); color: inherit; cursor: pointer; font-size: 0.875rem; }
+        .theme-dark #deleteChatModal .btn-cancel { background: rgba(255,255,255,0.1); }
+        #deleteChatModal .btn-delete { padding: 0.5rem 0.9rem; border-radius: 0.65rem; border: none; background: #dc2626; color: #fff; cursor: pointer; font-size: 0.875rem; font-weight: 600; }
+
+        .msg-user .msg-text, .msg-user .user-msg-text { width: 100%; text-align: left; white-space: pre-wrap; word-break: break-word; outline: none; }
+        .msg-edit-btn {
+            display: inline-flex; align-items: center; justify-content: center; align-self: flex-end;
+            margin-top: 0.3rem; margin-left: auto; padding: 0.2rem; border: none; background: transparent;
+            color: inherit; opacity: 0.55; cursor: pointer; border-radius: 0.4rem;
+        }
+        .msg-edit-btn:hover { opacity: 1; background: rgba(255,255,255,0.12); }
+        .msg-user.editing { outline: 2px solid rgba(255,255,255,0.35); outline-offset: 2px; }
+
+        .msg-text p { margin-bottom: 0.6em; }
+        .msg-text p:last-child { margin-bottom: 0; }
+        .msg-text strong { font-weight: 700; }
+        .msg-text ul { list-style-type: disc; margin-left: 1.35em; margin-bottom: 0.6em; }
+        .msg-text ol { list-style-type: decimal; margin-left: 1.35em; margin-bottom: 0.6em; }
+        .msg-text pre { background-color: #111827; color: #f9fafb; padding: 0.85em; border-radius: 0.6em; overflow-x: auto; font-size: 0.85rem; margin-bottom: 0.6em; }
+        .msg-text code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; }
+        .msg-text table { width: 100%; border-collapse: collapse; margin-bottom: 0.75em; }
+        .msg-text th, .msg-text td { border: 1px solid #d1d5db; padding: 0.45rem 0.7rem; text-align: left; }
+        .theme-dark .msg-text th, .theme-dark .msg-text td { border-color: #4b5563; }
+
+        .disclaimer-text { color: #4b5563; transition: color var(--transition-speed) ease; }
+        .theme-dark .disclaimer-text { color: #d1d5db; }
+
+        .modal-content { background-color: #ffffff; color: #111827; border-color: #e5e7eb; }
+        .modal-input, .modal-step { background-color: #f9fafb; border-color: #e5e7eb; color: #111827; }
+        .theme-dark .modal-content { background-color: #111827 !important; border-color: #374151 !important; color: #f3f4f6 !important; }
+        .theme-dark .modal-input, .theme-dark .modal-step { background-color: #1f2937 !important; border-color: #374151 !important; color: #ffffff !important; }
+        .theme-dark .text-gray-600 { color: #9ca3af !important; }
+
+        .fade-in { animation: fadeInUp 0.25s ease; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        #micBtn.recording { color: #ef4444; opacity: 1; background-color: rgba(239,68,68,0.1); animation: micPulse 1.2s ease-in-out infinite; }
+        @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.35); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+
+        .icon-accent { color: #6b7280 !important; }
+        .theme-dark .icon-accent { color: #9ca3af !important; }
+
+        #attachFab {
+            width: 36px; height: 36px; border-radius: 12px; background: #6b7280; color: #ffffff;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+        #attachFab:hover { background: #4b5563; }
+        #attachFab:active { transform: scale(0.96); }
+
+        .chat-input-wrapper.chat-bar-col { flex-direction: column !important; align-items: stretch !important; padding: 0.5rem 0.6rem !important; gap: 0.35rem; }
+        .chat-bar-input-row { width: 100%; }
+        .chat-bar-input-row #userInput { width: 100%; padding: 0.55rem 0.35rem !important; }
+        .chat-bar-actions { display: flex; align-items: center; gap: 0.2rem; width: 100%; }
+        .chat-bar-actions .spacer { flex: 1; }
+
+        .pref-toggle-panel {
+            position: absolute; left: 0.5rem; bottom: calc(100% + 0.5rem); z-index: 40; min-width: 220px;
+            background: #fff; border: 1px solid #e5e7eb; border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12); padding: 0.85rem;
+        }
+        .theme-dark .pref-toggle-panel { background: #171717; border-color: #333; }
+        .pref-toggle-panel .pref-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+        .pref-toggle-panel img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .pref-toggle-panel .pref-title { font-size: 0.85rem; font-weight: 700; }
+        .pref-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+        .pref-switch { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #d1d5db; border: none; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        .pref-switch.on { background: #6b7280; }
+        .pref-switch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .pref-switch.on .knob { transform: translateX(18px); }
+        #prefModeBtn.active-pref { background: rgba(107,114,128,0.2); color: #4b5563; }
+
+        #attachmentsPreview { width: 100%; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; max-height: 140px; overflow-y: auto; }
+        .attach-chip { display: flex; align-items: center; gap: 0.5rem; background: rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 0.35rem 0.5rem; max-width: 220px; font-size: 0.75rem; }
+        .theme-dark .attach-chip { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.12); }
+        .attach-chip img { width: 36px; height: 36px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+        .attach-chip .meta { min-width: 0; flex: 1; }
+        .attach-chip .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .attach-chip .size { opacity: 0.65; font-size: 0.68rem; }
+        .attach-chip .remove-btn { flex-shrink: 0; width: 22px; height: 22px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; opacity: 0.7; }
+        .attach-chip .remove-btn:hover { opacity: 1; background: rgba(239,68,68,0.15); color: #ef4444; }
+
+        #modelMenu {
+            position: absolute; right: 0; bottom: calc(100% + 0.5rem); min-width: 260px;
+            background: #ffffff; border: 1px solid rgba(0,0,0,0.1); border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.18); z-index: 30; overflow: hidden;
+        }
+        .theme-dark #modelMenu { background: #111827; border-color: #374151; }
+        .model-option { width: 100%; text-align: left; padding: 0.75rem 1rem; transition: background 0.15s ease; border-bottom: 1px solid rgba(0,0,0,0.06); }
+        .theme-dark .model-option { border-color: #374151; }
+        .model-option:last-child { border-bottom: none; }
+        .model-option:hover { background: rgba(0,0,0,0.04); }
+        .theme-dark .model-option:hover { background: rgba(255,255,255,0.06); }
+        .model-option.active { background: rgba(107,114,128,0.15); }
+        .model-option .title { font-weight: 700; font-size: 0.85rem; }
+        .model-option .desc { font-size: 0.72rem; opacity: 0.7; margin-top: 2px; }
+
+        #deleteAccountBtn { color: #dc2626 !important; }
+        .theme-dark #deleteAccountBtn { color: #f87171 !important; }
+        #confirmDeleteAccountBtn { background-color: #dc2626 !important; color: #ffffff !important; }
+        #confirmDeleteAccountBtn:hover { background-color: #b91c1c !important; }
+
+        .usage-block { border: 1px solid rgba(128,128,128,0.35); border-radius: 1rem; padding: 1rem; background: rgba(128,128,128,0.06); }
+        .usage-block h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .usage-meta { font-size: 0.75rem; opacity: 0.7; margin-bottom: 0.5rem; }
+        .usage-bar { height: 10px; border-radius: 999px; background: rgba(128,128,128,0.25); overflow: hidden; direction: ltr; }
+        .usage-bar-fill { height: 100%; border-radius: 999px; background: #6b7280; transition: width 0.35s ease; float: left; }
+        .theme-dark .usage-bar-fill { background: #d1d5db; }
+
+        #confidentialBtn.active { background: rgba(75, 85, 99, 0.2); color: #374151; }
+        .theme-dark #confidentialBtn.active { background: rgba(156, 163, 175, 0.2); color: #e5e7eb; }
+
+        #reasoningBtn {
+            display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; font-size: 1.05rem;
+            padding: 0.35rem 0.6rem; border-radius: 0.75rem; border: none; background: transparent; cursor: pointer; transition: background 0.15s;
+        }
+        #reasoningBtn:hover { background: rgba(0,0,0,0.06); }
+        .theme-dark #reasoningBtn:hover { background: rgba(255,255,255,0.08); }
+        #reasoningBtn .chev { font-size: 0.7rem; opacity: 0.7; transition: transform 0.15s; }
+        #reasoningBtn.open .chev { transform: rotate(180deg); }
+        #reasoningMenu {
+            position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 0.35rem; min-width: 220px;
+            background: #fff; border-radius: 1rem; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border: 1px solid rgba(0,0,0,0.08);
+            padding: 0.4rem; z-index: 60; display: none;
+        }
+        #reasoningMenu.open { display: block; }
+        .theme-dark #reasoningMenu { background: #1f1f1f; border-color: rgba(255,255,255,0.1); box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        .reason-opt { display: block; width: 100%; text-align: left; padding: 0.65rem 0.85rem; border-radius: 0.75rem; border: none; background: transparent; cursor: pointer; color: inherit; }
+        .reason-opt:hover { background: rgba(0,0,0,0.05); }
+        .theme-dark .reason-opt:hover { background: rgba(255,255,255,0.08); }
+        .reason-opt.active { background: rgba(0,0,0,0.07); }
+        .theme-dark .reason-opt.active { background: rgba(255,255,255,0.12); }
+        .reason-opt .rl-title { font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 0.4rem; }
+        .reason-opt .rl-desc { font-size: 0.75rem; opacity: 0.55; margin-top: 0.15rem; }
+        .reason-opt .rl-check { opacity: 0; }
+        .reason-opt.active .rl-check { opacity: 1; }
+        .header-center { position: relative; display: flex; justify-content: center; }
+
+        .account-text-link { display: inline; padding: 0; margin: 0; border: none; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+        .account-text-link:hover { opacity: 1; }
+        .guest-save-hint { max-width: 14rem; margin: 0 auto; }
+
+        #menuBtn {
+            display: inline-flex !important; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;
+            color: #111827; opacity: 1 !important; visibility: visible !important; z-index: 30; position: relative; flex-shrink: 0;
+        }
+        .theme-dark #menuBtn { color: #f3f4f6 !important; }
+        #menuBtn svg { width: 1.5rem; height: 1.5rem; display: block; stroke: currentColor; }
+        header.p-4 { position: relative; z-index: 20; }
+
+        .auth-field-label {
+            display: block !important; font-size: 0.8rem !important; font-weight: 600 !important;
+            color: #374151 !important; margin: 0 0 0.35rem 0 !important; opacity: 1 !important; text-align: left !important;
+        }
+        .theme-dark .auth-field-label { color: #e5e7eb !important; }
+        #authScreen .modal-input::placeholder { color: #9ca3af; opacity: 1; }
+
+        #authScreen {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            width: 100%; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem 1.25rem 2rem; text-align: center;
+        }
+        #authScreen:not(.hidden) { display: flex !important; }
+        #authTitle { display: block !important; font-size: 1.6rem; font-weight: 900; margin-bottom: 0.25rem; color: inherit; }
+        #authSubtitle { display: block !important; margin-bottom: 1.25rem; opacity: 0.7; }
+        #authScreen .w-full.max-w-sm { width: 100%; max-width: 22rem; margin: 0 auto; }
+    </style>
+</head>
+<body class="flex flex-col h-[100dvh] overflow-hidden">
+
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-xl shadow-2xl z-[100] transition-all duration-300 transform -translate-y-20 opacity-0 text-sm font-medium pointer-events-none"></div>
+    <div id="overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-40 transition-opacity"></div>
+
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-white transform -translate-x-full z-50 shadow-2xl flex flex-col h-full border-r border-gray-200">
+        <div id="accountBlock" class="px-4 py-4 border-b border-gray-100 flex flex-col items-center text-center shrink-0"></div>
+
+        <div class="p-4 border-b border-gray-100">
+            <button id="newChatBtn" type="button" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold p-3 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm">
+                <i data-lucide="plus" class="w-5 h-5 shrink-0"></i><span class="koalla-newchat-label">Nova Conversa</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 no-scrollbar">
+            <div id="history-list" class="space-y-1"></div>
+        </div>
+
+        <div class="p-4 border-t border-gray-100 space-y-2">
+            <div id="authActionsContainer" class="hidden flex gap-2 w-full mb-1">
+                <button type="button" id="logoutBtn" class="menu-btn flex-1 flex items-center justify-center gap-2 p-3 rounded-xl hover:bg-black/5 transition-colors text-gray-700">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="text-sm" data-i18n="logout">Sair</span>
+                </button>
+                <button type="button" id="deleteAccountBtn" class="menu-btn flex-1 flex items-center justify-center gap-2 p-3 rounded-xl hover:bg-black/5 transition-colors">
+                    <i data-lucide="user-x" class="w-4 h-4"></i>
+                    <span class="text-sm font-semibold" data-i18n="deleteAccount">Apagar</span>
+                </button>
+            </div>
+            <button type="button" id="openSettingsBtn" class="menu-btn flex items-center gap-3 w-full p-3 rounded-xl hover:bg-black/5 transition-colors text-gray-700">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span data-i18n="settings">Configurações</span>
+            </button>
+            <button type="button" id="openSupportBtn" class="menu-btn flex items-center gap-3 w-full p-3 rounded-xl hover:bg-black/5 transition-colors text-gray-700">
+                <i data-lucide="mail" class="w-5 h-5"></i>
+                <span data-i18n="support">Suporte</span>
+            </button>
+            <p id="planBadge" class="text-[10px] text-center opacity-50 pt-1">Koalla Baby</p>
+        </div>
+    </div>
+
+    <main class="flex-1 flex flex-col relative w-full h-full max-w-4xl mx-auto overflow-hidden">
+        <header class="p-4 flex items-center justify-between z-10 shrink-0">
+            <button type="button" id="menuBtn" class="p-2 rounded-lg hover:bg-black/10 transition-colors" aria-label="Menu" title="Menu">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="4" y1="6" x2="20" y2="6"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="18" x2="20" y2="18"></line>
+                </svg>
+            </button>
+            <div class="header-center">
+                <button type="button" id="reasoningBtn" class="text-xl font-bold tracking-tight" aria-haspopup="listbox" aria-expanded="false">
+                    <span>Koalla AI</span> <span class="chev">▾</span>
+                </button>
+                <div id="reasoningMenu" role="listbox">
+                    <button type="button" class="reason-opt" data-level="low">
+                        <div class="rl-title"><span class="rl-check">✓</span> <span data-i18n="reasonLow">Baixo</span></div>
+                        <div class="rl-desc" data-i18n="reasonLowDesc">Respostas rápidas e diretas</div>
+                    </button>
+                    <button type="button" class="reason-opt" data-level="medium">
+                        <div class="rl-title"><span class="rl-check">✓</span> <span data-i18n="reasonMed">Médio</span></div>
+                        <div class="rl-desc" data-i18n="reasonMedDesc">Mais contexto, ainda ágil</div>
+                    </button>
+                    <button type="button" class="reason-opt" data-level="high">
+                        <div class="rl-title"><span class="rl-check">✓</span> <span data-i18n="reasonHigh">Alto</span></div>
+                        <div class="rl-desc" data-i18n="reasonHighDesc">Análise completa e profunda</div>
+                    </button>
+                </div>
+            </div>
+            <button type="button" id="confidentialBtn" class="p-2 rounded-lg hover:bg-black/10 transition-colors" title="Modo confidencial" aria-pressed="false">
+                <span id="confidentialIconWrap" class="inline-flex items-center justify-center w-7 h-7" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" fill="currentColor">
+                    <path d="M12 28c0-10 8.5-18 20-18s20 8 20 18c0 2-1 3-3 3H15c-2 0-3-1-3-3z"/>
+                    <ellipse cx="32" cy="32" rx="26" ry="5"/>
+                    <circle cx="22" cy="46" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/>
+                    <circle cx="42" cy="46" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/>
+                    <path d="M30 46h4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                  </svg>
+                </span>
+            </button>
+        </header>
+
+        <div class="flex-1 flex flex-col px-4 pb-4 h-full overflow-hidden">
+            <div id="welcomeScreen" class="flex-1 flex flex-col items-center justify-center text-center px-4">
+                <div class="koala-hero mb-5" aria-hidden="true">
+                    <img src="koala-bot.png" alt="Koalla" width="112" height="112" style="border-radius:50%;object-fit:cover;" />
+                </div>
+                <h2 id="welcomeIdea" class="text-3xl font-black tracking-tight md:text-4xl" data-i18n="idea">Qual a ideia de hoje?</h2>
+            </div>
+
+            <div id="chatContainer" class="flex-1 overflow-y-auto py-4 space-y-4 hidden no-scrollbar pr-2 scroll-smooth"></div>
+
+            <div id="settingsScreen" class="hidden flex-1 flex-col overflow-y-auto no-scrollbar px-1 py-2">
+                <div class="flex items-center gap-2 mb-6">
+                    <button type="button" id="settingsBackBtn" class="p-2 rounded-lg hover:bg-black/10">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="text-lg font-bold" data-i18n="settingsTitle">Configurar o Koalla</h2>
+                </div>
+                <p class="text-xs font-semibold opacity-50 mb-2 px-1" data-i18n="appearance">Aparência</p>
+                <div class="flex gap-2 mb-6">
+                    <button type="button" id="themeLightBtn" class="theme-option theme-light-opt flex-1 justify-center">
+                        <i data-lucide="sun" class="w-4 h-4"></i>
+                        <span data-i18n="lightMode">Modo claro</span>
+                    </button>
+                    <button type="button" id="themeDarkBtn" class="theme-option theme-dark-opt flex-1 justify-center">
+                        <i data-lucide="moon" class="w-4 h-4"></i>
+                        <span data-i18n="darkMode">Modo escuro</span>
+                    </button>
+                </div>
+                <button type="button" id="openLangBtn" class="menu-btn flex items-center gap-3 w-full p-3 rounded-xl hover:bg-black/5 transition-colors mb-2 text-left">
+                    <i data-lucide="globe" class="w-5 h-5"></i>
+                    <span data-i18n="languages">Idiomas</span>
+                </button>
+                <button type="button" id="openPersonalizeBtn" class="menu-btn flex items-center gap-3 w-full p-3 rounded-xl hover:bg-black/5 transition-colors text-left mb-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span data-i18n="personalize">Personalizar o Koalla</span>
+                </button>
+                <button type="button" id="openPlansBtn" class="menu-btn flex items-center gap-3 w-full p-3 rounded-xl hover:bg-black/5 transition-colors text-left mb-2">
+                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    <span data-i18n="plans">Planos e vantagens</span>
+                </button>
+                <button type="button" id="openLimitsBtn" class="menu-btn flex items-center gap-3 w-full p-3 rounded-xl hover:bg-black/5 transition-colors text-left">
+                    <i data-lucide="message-square" class="w-5 h-5"></i>
+                    <span data-i18n="usageLimits">Limites de uso</span>
+                </button>
+            </div>
+
+            <div id="limitsScreen" class="hidden flex-1 flex-col overflow-y-auto no-scrollbar px-1 py-2">
+                <div class="flex items-center gap-2 mb-6">
+                    <button type="button" id="limitsBackBtn" class="p-2 rounded-lg hover:bg-black/10">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="text-lg font-bold" data-i18n="usageLimits">Limites de uso</h2>
+                </div>
+                <p class="text-xs opacity-60 mb-4 px-1" id="limitsResetHint"></p>
+                <div id="limitsBlocks" class="space-y-4 px-1"></div>
+            </div>
+
+            <div id="langScreen" class="hidden flex-1 flex-col overflow-y-auto no-scrollbar px-1 py-2">
+                <div class="flex items-center gap-2 mb-6">
+                    <button type="button" id="langBackBtn" class="p-2 rounded-lg hover:bg-black/10">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="text-lg font-bold" data-i18n="languages">Idiomas</h2>
+                </div>
+                <div id="langList" class="space-y-1"></div>
+            </div>
+
+            <div id="personalizeScreen" class="hidden flex-1 flex-col overflow-hidden px-1 py-2">
+                <div class="flex items-center justify-between mb-4 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="personalizeBackBtn" class="p-2 rounded-lg hover:bg-black/10">
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        </button>
+                        <h2 class="text-lg font-bold" data-i18n="personalizations">Personalizações</h2>
+                    </div>
+                    <button type="button" id="addPrefBtn" class="p-2 rounded-lg hover:bg-black/10" title="+">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div id="prefsEmpty" class="flex-1 flex items-center justify-center text-sm opacity-50" data-i18n="noPrefs">Não há personalizações</div>
+                <div id="prefsList" class="flex-1 overflow-y-auto space-y-2 hidden no-scrollbar"></div>
+            </div>
+
+            <div id="plansScreen" class="hidden flex-1 flex-col overflow-hidden px-1 py-2">
+                <div class="flex items-center justify-between mb-4 shrink-0">
+                    <button type="button" id="plansBackBtn" class="p-2 rounded-lg hover:bg-black/10">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <span id="plansBackSpacer" class="w-9 shrink-0 hidden" aria-hidden="true"></span>
+                    <h2 class="text-lg font-bold flex-1 text-center" data-i18n="plans">Planos e vantagens</h2>
+                    <button type="button" id="plansSkipBtn" class="text-sm font-semibold opacity-70 px-2 hidden" data-i18n="skip">Pular</button>
+                    <span id="plansSkipSpacer" class="w-9 shrink-0" aria-hidden="true"></span>
+                </div>
+                <div id="plansCarousel" class="flex-1 flex overflow-x-auto snap-x snap-mandatory gap-4 px-2 pb-4 no-scrollbar" style="scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;"></div>
+            </div>
+
+            <div id="supportScreen" class="hidden flex-1 flex-col overflow-y-auto no-scrollbar px-1 py-2">
+                <div class="flex items-center gap-2 mb-6">
+                    <button type="button" id="supportBackBtn" class="p-2 rounded-lg hover:bg-black/10">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="text-lg font-bold" data-i18n="supportTitle">Suporte Koalla AI</h2>
+                </div>
+                <div class="px-2 text-sm leading-relaxed space-y-4">
+                    <p><span data-i18n="supportP1">O suporte da Koalla AI está disponível 24 horas por dia, 7 dias por semana (24/7)!</span> <span class="support-heart" aria-hidden="true">🖤</span></p>
+                    <p data-i18n="supportP2">Precisa de ajuda, tem alguma sugestão, encontrou algum problema ou gostaria de compartilhar sua opinião? Estamos sempre à disposição para ouvir você e melhorar cada vez mais a sua experiência com a Koalla AI.</p>
+                    <p data-i18n="supportP3">📩 Entre em contato conosco pelo nosso e-mail oficial:</p>
+                    <p class="mt-4">
+                        <span class="select-all font-semibold text-base break-all" id="supportEmail" style="user-select:all;-webkit-user-select:all;cursor:text;">✉️ SuporteKoalla@proton.me</span>
+                    </p>
+                    <p class="pt-2" data-i18n="supportP4">Conte com a gente sempre que precisar! 🚀</p>
+                </div>
+            </div>
+
+            <div id="prefModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[80] p-4">
+                <div class="modal-content w-full max-w-sm p-5 rounded-2xl shadow-xl border">
+                    <h3 class="font-bold mb-2" data-i18n="newPref">Nova personalização</h3>
+                    <p class="text-xs opacity-60 mb-3" data-i18n="newPrefHint">Descreva como o Koalla deve se comportar.</p>
+                    <textarea id="prefInput" rows="4" class="modal-input w-full p-3 rounded-xl border text-sm mb-3" placeholder="Exemplo: falar de forma informal..." data-i18n-placeholder="prefExample"></textarea>
+                    <div class="flex gap-2">
+                        <button type="button" id="prefCancelBtn" class="flex-1 py-2.5 rounded-xl border text-sm" data-i18n="cancel">Cancelar</button>
+                        <button type="button" id="prefSaveBtn" class="flex-1 py-2.5 rounded-xl bg-gray-500 text-white text-sm font-bold" data-i18n="save">Salvar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="authScreen" class="hidden flex-1 flex-col items-center justify-center text-center px-4 overflow-y-auto no-scrollbar">
+                <div class="w-full max-w-sm py-6 fade-in">
+                    <h2 id="authTitle" class="text-2xl font-black tracking-tight mb-1">Criar conta</h2>
+                    <p id="authSubtitle" class="text-sm opacity-70 mb-6">Suas conversas passam a ficar salvas com você.</p>
+                    <div id="authError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 mb-4 text-left"></div>
+                    <form id="authForm" autocomplete="off" class="space-y-3 text-left">
+                        <div id="authNameGroup">
+                            <label for="authNameInput" id="authNameLabel" class="auth-field-label" data-i18n="authNameLabel">Nome</label>
+                            <input id="authNameInput" type="text" autocomplete="off" class="modal-input w-full p-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-gray-400" placeholder="Nome" data-i18n-placeholder="authNameLabel">
+                        </div>
+                        <div>
+                            <label for="authEmailInput" id="authEmailLabel" class="auth-field-label" data-i18n="authEmailLabel">E-mail</label>
+                            <input id="authEmailInput" type="email" autocomplete="off" class="modal-input w-full p-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-gray-400" placeholder="E-mail" data-i18n-placeholder="authEmailLabel">
+                        </div>
+                        <div>
+                            <label for="authPasswordInput" id="authPasswordLabel" class="auth-field-label" data-i18n="authPasswordLabel">Senha</label>
+                            <div class="relative">
+                                <input id="authPasswordInput" type="password" autocomplete="new-password" class="modal-input w-full p-3 pr-11 rounded-xl border focus:outline-none focus:ring-2 focus:ring-gray-400" placeholder="Senha" data-i18n-placeholder="authPasswordLabel">
+                                <button type="button" id="togglePasswordBtn" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-black/5 transition-colors opacity-60 hover:opacity-100" aria-label="Mostrar senha">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p id="authPasswordHint" class="text-[11px] opacity-50 mt-1" data-i18n="authPassHint">Mínimo de 6 caracteres.</p>
+                        </div>
+                        <button type="submit" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition-colors shadow-md mt-2">
+                            <span id="authSubmitText">Criar conta</span>
+                        </button>
+                    </form>
+                    <p id="authSwitchText" class="text-xs opacity-70 mt-4"></p>
+                    <button type="button" id="authBackBtn" class="text-xs opacity-50 hover:opacity-90 transition-opacity mt-3 underline" data-i18n="back">Voltar</button>
+                </div>
+            </div>
+
+            <div id="chatInputArea" class="mt-4 shrink-0 relative flex flex-col items-center">
+                <div id="attachmentsPreview" class="hidden"></div>
+
+                <form id="chatForm" class="relative flex chat-input-wrapper chat-bar-col rounded-2xl shadow-xl overflow-visible backdrop-blur-md w-full">
+                    <input type="file" id="fileInput" class="hidden" multiple accept="image/*,.txt,.md,.markdown,.csv,.tsv,.json,.xml,.yml,.yaml,.html,.htm,.css,.js,.mjs,.ts,.tsx,.jsx,.py,.java,.kt,.c,.cpp,.cc,.cxx,.h,.hpp,.cs,.go,.rs,.swift,.dart,.rb,.pl,.sh,.bash,.sql,.lua,.r,.scala,.php,.ini,.conf,.toml,.properties,.log">
+
+                    <div class="chat-bar-input-row">
+                        <input id="userInput" type="text" placeholder="Enviar sua mensagem" autocomplete="off"
+                            class="w-full bg-transparent focus:outline-none text-gray-900 placeholder-gray-500 font-medium">
+                    </div>
+
+                    <div class="chat-bar-actions">
+                        <button type="button" id="attachFab" title="" data-i18n-title="attach">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+
+                        <div class="relative shrink-0">
+                            <button type="button" id="prefModeBtn" class="p-2 rounded-xl transition-colors flex items-center justify-center w-9 h-9 shrink-0 icon-accent hover:bg-gray-500/15" title="" data-i18n-title="customKoalla">
+                                <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                            </button>
+                            <div id="prefTogglePanel" class="pref-toggle-panel hidden">
+                                <div class="pref-head">
+                                    <img src="koala-bot.png" alt="Koalla" />
+                                    <div class="pref-title" data-i18n="customKoalla">Koalla personalizado</div>
+                                </div>
+                                <div class="pref-switch-row">
+                                    <span class="text-xs opacity-70" id="prefSwitchLabel">Desativado</span>
+                                    <button type="button" id="prefSwitch" class="pref-switch" aria-pressed="false">
+                                        <span class="knob"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="spacer"></div>
+
+                        <button type="button" id="micBtn" class="p-2 rounded-xl transition-colors flex items-center justify-center w-9 h-9 shrink-0 icon-accent hover:bg-gray-500/15" title="" data-i18n-title="voice">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                        </button>
+
+                        <div class="relative shrink-0">
+                            <button type="button" id="modelBtn" class="p-2 rounded-xl transition-colors flex items-center justify-center w-9 h-9 icon-accent hover:bg-gray-500/15" title="" data-i18n-title="chooseModel">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                            </button>
+                            <div id="modelMenu" class="hidden">
+                                <button type="button" class="model-option" data-model="google/gemini-3.5-flash-lite">
+                                    <div class="title">Koalla 3.2 Lite</div>
+                                    <div class="desc" data-i18n="modelLite">Dá respostas de forma rápida</div>
+                                </button>
+                                <button type="button" class="model-option" data-model="google/gemini-3.8-flash">
+                                    <div class="title">Koalla 3.3 Get</div>
+                                    <div class="desc" data-i18n="modelGet">Útil para o dia a dia</div>
+                                </button>
+                                <button type="button" class="model-option" data-model="google/gemini-4-hydrogen">
+                                    <div class="title">Koalla 3.4 Brain</div>
+                                    <div class="desc" data-i18n="modelBrain">Faz pesquisas com precisão</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="button" id="sendBtn" class="p-2 bg-gray-500 hover:bg-gray-600 text-white rounded-xl transition-colors shadow-sm flex items-center justify-center w-9 h-9 shrink-0">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </form>
+                <span id="disclaimerText" class="disclaimer-text text-xs mt-2 text-center w-full block font-medium">O Koalla pode passar informações erradas, sempre fique de olho nas respostas</span>
+            </div>
+        </div>
+    </main>
+
+    <div id="logoutConfirmModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-[80] p-4">
+        <div class="delete-modal-content rounded-2xl max-w-sm w-full p-6 shadow-2xl border">
+            <h3 class="text-lg font-bold mb-2">Sair da conta?</h3>
+            <p class="text-sm opacity-80 mb-6">Fique tranquilo: todas as suas conversas continuam salvas com segurança.</p>
+            <div class="flex justify-end items-center gap-4">
+                <button type="button" id="cancelLogoutBtn" class="delete-modal-cancel font-medium px-2 py-2 transition-opacity hover:opacity-70">Cancelar</button>
+                <button type="button" id="confirmLogoutBtn" class="delete-modal-confirm font-bold px-5 py-2.5 rounded-xl transition-colors shadow-md">Sair</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteAccountConfirmModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-[80] p-4">
+        <div class="delete-modal-content rounded-2xl max-w-sm w-full p-6 shadow-2xl border">
+            <h3 class="text-lg font-bold mb-2 text-red-600">Apagar sua conta?</h3>
+            <p class="text-sm opacity-80 mb-6">Todas as suas conversas serão apagadas e a conta será removida de forma permanente. Entrar de novo com o mesmo e-mail não vai funcionar. Criar uma conta nova com o mesmo e-mail funciona normalmente.</p>
+            <div class="flex justify-end items-center gap-4">
+                <button type="button" id="cancelDeleteAccountBtn" class="delete-modal-cancel font-medium px-2 py-2 transition-opacity hover:opacity-70">Cancelar</button>
+                <button type="button" id="confirmDeleteAccountBtn" class="font-bold px-5 py-2.5 rounded-xl transition-colors shadow-md">Apagar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteChatModal" aria-hidden="true">
+        <div class="modal-card">
+            <h3 data-i18n="deleteChatTitle">Você tem certeza que quer apagar a conversa?</h3>
+            <p data-i18n="deleteChatBody">Essa ação não pode ser desfeita.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="deleteChatCancel" data-i18n="cancel">Cancelar</button>
+                <button type="button" class="btn-delete" id="deleteChatConfirm" data-i18n="delete">Apagar</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    function safeCreateIcons() {
+        try { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+        catch (e) { console.warn('Ícones não carregados.', e); }
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.innerText = msg;
+        toast.classList.remove('-translate-y-20', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+        setTimeout(() => {
+            toast.classList.remove('translate-y-0', 'opacity-100');
+            toast.classList.add('-translate-y-20', 'opacity-0');
+        }, 3000);
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.innerText = String(str || '');
+        return div.innerHTML;
+    }
+
+    const SUPABASE_URL = 'https://rxkilxuxanjnbnkizgnt.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4a2lseHV4YW5qbmJua2l6Z250Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5OTQxMDksImV4cCI6MjEwMDU3MDEwOX0.zr13BsWws9rNxdnjpFb09_H7f_HxcIClhj7EOwvpTIc';
+    let supabaseClient = null;
+    let authBackend = 'local';
+    let currentUser = null;
+    let authMode = 'login';
+
+    function initSupabaseClient() {
+        try {
+            if (supabaseClient) return supabaseClient;
+            if (window.supabase && typeof window.supabase.createClient === 'function') {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+                    auth: {
+                        persistSession: true,
+                        autoRefreshToken: true,
+                        detectSessionInUrl: true,
+                        storage: window.localStorage
+                    }
+                });
+                return supabaseClient;
+            }
+        } catch (e) {
+            console.error('Falha ao iniciar Supabase', e);
+        }
+        return null;
+    }
+    initSupabaseClient();
+
+    const LOCAL_USERS_KEY = 'koalla_local_users_v1';
+    const LOCAL_SESSION_KEY = 'koalla_local_session_v1';
+
+    function loadLocalUsers() {
+        try { return JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '{}') || {}; }
+        catch (_) { return {}; }
+    }
+    function saveLocalUsers(map) {
+        try { localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(map)); } catch (_) {}
+    }
+    async function hashPassword(pw) {
+        try {
+            const data = new TextEncoder().encode('koalla|' + pw);
+            const buf = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (_) {
+            return btoa(unescape(encodeURIComponent('koalla|' + pw)));
+        }
+    }
+    function setLocalSession(user) {
+        try { localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(user)); } catch (_) {}
+        currentUser = user;
+        authBackend = 'local';
+    }
+    function clearLocalSession() {
+        try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch (_) {}
+    }
+    function getLocalSession() {
+        try { return JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY) || 'null'); }
+        catch (_) { return null; }
+    }
+    async function localSignUp(email, password, name) {
+        const users = loadLocalUsers();
+        if (users[email]) throw new Error('User already registered');
+        const password_hash = await hashPassword(password);
+        const user = {
+            id: 'local_' + Date.now().toString(36),
+            email: email,
+            user_metadata: { name: name || email.split('@')[0] },
+            app_metadata: { provider: 'local' }
+        };
+        users[email] = { password_hash: password_hash, user: user };
+        saveLocalUsers(users);
+        setLocalSession(user);
+        return user;
+    }
+    async function localSignIn(email, password) {
+        const users = loadLocalUsers();
+        const row = users[email];
+        if (!row) throw new Error('Invalid login credentials');
+        const password_hash = await hashPassword(password);
+        if (password_hash !== row.password_hash) throw new Error('Invalid login credentials');
+        setLocalSession(row.user);
+        return row.user;
+    }
+    async function trySupabaseSignUp(email, password, name) {
+        if (!initSupabaseClient()) throw new Error('no supabase');
+        const result = await Promise.race([
+            supabaseClient.auth.signUp({
+                email: email,
+                password: password,
+                options: { data: { name: name }, emailRedirectTo: window.location.origin }
+            }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))
+        ]);
+        if (result.error) throw result.error;
+        return result;
+    }
+    async function trySupabaseSignIn(email, password) {
+        if (!initSupabaseClient()) throw new Error('no supabase');
+        const result = await Promise.race([
+            supabaseClient.auth.signInWithPassword({ email: email, password: password }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))
+        ]);
+        if (result.error) throw result.error;
+        return result;
+    }
+    function isNetworkOrNoSupabaseError(err) {
+        const m = String((err && err.message) || '').toLowerCase();
+        return !err || m.includes('no supabase') || m.includes('timeout') || m.includes('failed to fetch') || m.includes('network');
+    }
+
+    let conversations = [];
+    let currentChatId = null;
+    let confidentialMode = sessionStorage.getItem('koalla_confidential') === '1';
+    let ephemeralChat = null;
+    let realtimeChannel = null;
+
+    function userEmailKey() {
+        return (currentUser && currentUser.email) ? String(currentUser.email).toLowerCase().trim() : '';
+    }
+    function filterDeletedChats(list) {
+        try {
+            const del = new Set(JSON.parse(localStorage.getItem('koalla_deleted_ids') || '[]').map(String));
+            return (list || []).filter(c => c && !del.has(String(c.id)));
+        } catch (_) { return list || []; }
+    }
+    function markChatDeletedLocally(id) {
+        try {
+            const arr = JSON.parse(localStorage.getItem('koalla_deleted_ids') || '[]');
+            if (!arr.includes(String(id))) arr.push(String(id));
+            localStorage.setItem('koalla_deleted_ids', JSON.stringify(arr.slice(-300)));
+        } catch (_) {}
+    }
+    function loadLocalConversations() {
+        if (confidentialMode) return;
+        const email = userEmailKey();
+        if (!email) {
+            conversations = [];
+            try { localStorage.removeItem('koalla_guest_chats'); } catch (_) {}
+            return;
+        }
+        try {
+            const raw = localStorage.getItem('koalla_chats_' + email);
+            if (!raw) { conversations = []; return; }
+            const arr = JSON.parse(raw);
+            conversations = Array.isArray(arr) ? filterDeletedChats(arr) : [];
+        } catch (_) { conversations = []; }
+    }
+    function saveLocalConversations() {
+        if (confidentialMode) return;
+        const email = userEmailKey();
+        if (!email) return;
+        try {
+            const slim = (conversations || [])
+                .filter(c => c && !c._confidential && String(c.id || '').indexOf('conf_') !== 0)
+                .map(c => ({
+                    id: c.id,
+                    title: c.title,
+                    pinned: !!c.pinned,
+                    messages: (c.messages || []).map(m => {
+                        if (!m || !m.images || !m.images.length) return m;
+                        return Object.assign({}, m, { images: m.images.map(() => '[imagem]'), _hadImages: true });
+                    })
+                }));
+            localStorage.setItem('koalla_chats_' + email, JSON.stringify(slim));
+        } catch (_) {}
+    }
+
+    async function carregarConversasDoServidor() {
+        if (!supabaseClient || authBackend !== 'supabase' || !currentUser || !currentUser.id) return [];
+        const { data, error } = await supabaseClient
+            .from('conversations')
+            .select('*')
+            .eq('user_id', currentUser.id)
+            .order('updated_at', { ascending: false });
+        if (error) {
+            console.warn('Erro ao carregar conversas do Supabase:', error);
+            return null;
+        }
+        const pins = JSON.parse(localStorage.getItem('koalla_pinned') || '{}');
+        return (data || []).map(row => ({
+            id: row.id,
+            title: row.title,
+            messages: row.messages || [],
+            pinned: !!(pins[String(row.id)] || row.pinned)
+        }));
+    }
+
+    function mensagensParaSalvar(messages) {
+        return (messages || []).map(m => {
+            if (!m || !m.images || !m.images.length) return m;
+            return { ...m, images: m.images.map(() => '[imagem]'), _hadImages: true };
+        });
+    }
+
+    async function salvarConversaAtual(chat) {
+        if (!chat || confidentialMode) return;
+        if (chat._confidential || String(chat.id || '').indexOf('conf_') === 0) return;
+        if (!currentUser || !currentUser.email) return;
+
+        saveLocalConversations();
+
+        if (authBackend === 'supabase' && supabaseClient && currentUser.id && String(currentUser.id).indexOf('local_') !== 0) {
+            try {
+                const { error } = await supabaseClient
+                    .from('conversations')
+                    .upsert({
+                        id: chat.id.toString(),
+                        user_id: currentUser.id,
+                        title: chat.title,
+                        messages: mensagensParaSalvar(chat.messages),
+                        updated_at: new Date().toISOString()
+                    });
+                if (error) console.warn('Erro ao salvar conversa no Supabase:', error);
+            } catch (e) {
+                console.warn('Falha ao salvar conversa:', e);
+            }
+        }
+    }
+
+    async function apagarConversaDoServidor(chatId) {
+        markChatDeletedLocally(chatId);
+        if (!supabaseClient || authBackend !== 'supabase' || !currentUser) return;
+        const { error } = await supabaseClient.from('conversations').delete().eq('id', chatId.toString());
+        if (error) console.warn('Erro ao apagar conversa no Supabase:', error);
+    }
+
+    function iniciarSincronizacaoEmTempoReal() {
+        if (!supabaseClient || authBackend !== 'supabase' || !currentUser || !currentUser.id || realtimeChannel) return;
+        realtimeChannel = supabaseClient
+            .channel('mudancas-banco-' + currentUser.id)
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'conversations',
+                filter: `user_id=eq.${currentUser.id}`
+            }, async () => {
+                const remote = await carregarConversasDoServidor();
+                if (Array.isArray(remote)) {
+                    conversations = filterDeletedChats(remote);
+                    saveLocalConversations();
+                    renderHistory();
+                    if (currentChatId && !conversations.find(c => String(c.id) === String(currentChatId))) {
+                        currentChatId = null;
+                        chatContainer.innerHTML = '';
+                        chatContainer.classList.add('hidden');
+                        chatContainer.style.display = 'none';
+                        welcomeScreen.classList.remove('hidden');
+                        welcomeScreen.style.display = 'flex';
+                    }
+                }
+            })
+            .subscribe();
+    }
+
+    function pararSincronizacaoEmTempoReal() {
+        if (realtimeChannel && supabaseClient) {
+            try { supabaseClient.removeChannel(realtimeChannel); } catch (_) {}
+            realtimeChannel = null;
+        }
+    }
+
+    const MODEL_LITE = 'google/gemini-3.5-flash-lite';
+    const MODEL_INTERMEDIATE = 'google/gemini-3.8-flash';
+    const MODEL_ADVANCED = 'google/gemini-4-hydrogen';
+    const VISION_MODEL = MODEL_INTERMEDIATE;
+    const VISION_MODELS = new Set([MODEL_INTERMEDIATE, MODEL_ADVANCED]);
+    const LEGACY_MODEL_MAP = {
+        'gemini-3.5-flash-lite': MODEL_LITE,
+        'nvidia/nemotron-3.5-lightning:free': MODEL_LITE,
+        'nvidia/nemotron-3.5-lightning': MODEL_LITE,
+        'gemini-3.8-flash': MODEL_INTERMEDIATE,
+        'google/gemma-4-31b-it:free': MODEL_INTERMEDIATE,
+        'google/gemma-4-31b-it': MODEL_INTERMEDIATE,
+        'gemini-4-hydrogen': MODEL_ADVANCED,
+        'z-ai/glm-5.2:free': MODEL_ADVANCED,
+        'z-ai/glm-5.2': MODEL_ADVANCED,
+        'nvidia/nemotron-3-ultra-550b-a55b:free': MODEL_ADVANCED
+    };
+    const MODELOS_VALIDOS = [
+        MODEL_LITE,
+        MODEL_INTERMEDIATE,
+        MODEL_ADVANCED
+    ];
+    let savedModel = localStorage.getItem('app_ai_model') || MODEL_LITE;
+    if (LEGACY_MODEL_MAP[savedModel]) savedModel = LEGACY_MODEL_MAP[savedModel];
+    let currentAiModel = MODELOS_VALIDOS.includes(savedModel) ? savedModel : MODEL_LITE;
+    localStorage.setItem('app_ai_model', currentAiModel);
+
+    const body = document.body;
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const chatContainer = document.getElementById('chatContainer');
+    const userInput = document.getElementById('userInput');
+    const chatInputArea = document.getElementById('chatInputArea');
+    const modelBtn = document.getElementById('modelBtn');
+    const modelMenu = document.getElementById('modelMenu');
+    const attachFab = document.getElementById('attachFab');
+    const fileInput = document.getElementById('fileInput');
+    const attachmentsPreview = document.getElementById('attachmentsPreview');
+
+    let isGenerating = false;
+    let abortController = null;
+    let userStopFlag = false;
+    let sendLock = false;
+    let isRecording = false;
+    let recognition = null;
+    let micStarting = false;
+
+    let userPrefs = [];
+    let prefsEnabled = localStorage.getItem('koalla_prefs_on') === '1';
+    window.__koallaPrefsEnabled = prefsEnabled;
+
+    function prefsStorageKey() {
+        const em = userEmailKey();
+        return em ? ('koalla_prefs_' + em) : 'koalla_prefs_guest';
+    }
+    function loadUserPrefs() {
+        try {
+            const raw = localStorage.getItem(prefsStorageKey()) || localStorage.getItem('koalla_prefs') || '[]';
+            const arr = JSON.parse(raw);
+            userPrefs = Array.isArray(arr) ? arr : [];
+        } catch (_) { userPrefs = []; }
+    }
+    function saveUserPrefs() {
+        try { localStorage.setItem(prefsStorageKey(), JSON.stringify(userPrefs)); } catch (_) {}
+    }
+    loadUserPrefs();
+
+    let pendingAttachments = [];
+    const TEXT_EXTS = new Set([
+        'txt','md','markdown','csv','tsv','json','xml','yml','yaml','html','htm','css',
+        'js','mjs','ts','tsx','jsx','py','java','kt','c','cpp','cc','cxx','h','hpp','cs',
+        'go','rs','swift','dart','rb','pl','sh','bash','sql','lua','r','scala','php',
+        'ini','conf','toml','properties','log'
+    ]);
+    const IMAGE_EXTS = new Set(['jpg','jpeg','png','gif','webp','bmp','svg','ico','heic','heif','avif']);
+    const MAX_TEXT_CHARS = 80000;
+    const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+    function formatBytes(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+        return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+    function getExt(name) {
+        const i = name.lastIndexOf('.');
+        return i >= 0 ? name.slice(i + 1).toLowerCase() : '';
+    }
+    function isImageFile(file) {
+        return (file.type && file.type.startsWith('image/')) || IMAGE_EXTS.has(getExt(file.name));
+    }
+    function isTextFile(file) {
+        if (file.type && (file.type.startsWith('text/') || file.type === 'application/json' || file.type === 'application/xml')) return true;
+        return TEXT_EXTS.has(getExt(file.name));
+    }
+    function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Falha ao ler arquivo'));
+            reader.readAsText(file);
+        });
+    }
+    function readFileAsDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Falha ao ler imagem'));
+            reader.readAsDataURL(file);
+        });
+    }
+    function compressImageDataUrl(dataUrl, maxSide = 1024, quality = 0.72) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    let { width, height } = img;
+                    if (width > maxSide || height > maxSide) {
+                        if (width >= height) {
+                            height = Math.round(height * (maxSide / width));
+                            width = maxSide;
+                        } else {
+                            width = Math.round(width * (maxSide / height));
+                            height = maxSide;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', quality) || dataUrl);
+                } catch (_) { resolve(dataUrl); }
+            };
+            img.onerror = () => resolve(dataUrl);
+            img.src = dataUrl;
+        });
+    }
+    function renderAttachmentsPreview() {
+        if (!pendingAttachments.length) {
+            attachmentsPreview.classList.add('hidden');
+            attachmentsPreview.innerHTML = '';
+            return;
+        }
+        attachmentsPreview.classList.remove('hidden');
+        attachmentsPreview.innerHTML = '';
+        pendingAttachments.forEach((att, idx) => {
+            const chip = document.createElement('div');
+            chip.className = 'attach-chip';
+            const thumb = (att.kind === 'image' && att.dataUrl)
+                ? `<img src="${att.dataUrl}" alt="">`
+                : `<div class="w-9 h-9 rounded-lg bg-gray-500/20 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-4 h-4 text-gray-700"></i></div>`;
+            chip.innerHTML = `
+                ${thumb}
+                <div class="meta">
+                    <div class="name" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
+                    <div class="size">${escapeHtml(att.ext.toUpperCase())} · ${formatBytes(att.size)}</div>
+                </div>
+                <button type="button" class="remove-btn" data-idx="${idx}" title="Remover">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>`;
+            attachmentsPreview.appendChild(chip);
+        });
+        attachmentsPreview.querySelectorAll('.remove-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pendingAttachments.splice(Number(btn.getAttribute('data-idx')), 1);
+                renderAttachmentsPreview();
+            });
+        });
+        safeCreateIcons();
+    }
+
+    attachFab.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+        const files = Array.from(fileInput.files || []);
+        fileInput.value = '';
+        const maxFiles = getFileLimit();
+        const already = pendingAttachments.length;
+        if (already + files.length > maxFiles) {
+            showToast(t('filesLimitToast').replace('{n}', String(maxFiles)));
+        }
+        const filesToAdd = files.slice(0, Math.max(0, maxFiles - already));
+        for (const file of filesToAdd) {
+            if (isImageFile(file)) {
+                if (file.size > MAX_IMAGE_BYTES) {
+                    showToast(`Imagem "${file.name}" muito grande (máx. 8 MB).`);
+                    continue;
+                }
+                try {
+                    let dataUrl = await readFileAsDataURL(file);
+                    dataUrl = await compressImageDataUrl(dataUrl);
+                    const approxSize = Math.round((dataUrl.length * 3) / 4);
+                    pendingAttachments.push({ kind: 'image', name: file.name, ext: 'jpg', size: approxSize || file.size, dataUrl });
+                } catch (_) {
+                    showToast('Não foi possível ler a imagem.');
+                }
+            } else if (isTextFile(file)) {
+                try {
+                    let text = await readFileAsText(file);
+                    if (text.length > MAX_TEXT_CHARS) text = text.slice(0, MAX_TEXT_CHARS) + '\n\n[... texto truncado ...]';
+                    pendingAttachments.push({ kind: 'text', name: file.name, ext: getExt(file.name) || 'txt', size: file.size, text });
+                } catch (_) {
+                    showToast('Não foi possível ler o arquivo de texto.');
+                }
+            } else {
+                showToast(`"${file.name}" não é suportado. Use imagens, texto ou código.`);
+            }
+        }
+        renderAttachmentsPreview();
+    });
+
+    const PLANOS = {
+        baby:  { nome: 'Koalla Baby',  preco: 0,     get: 200, brain: 200, prefs: 10, pins: 5  },
+        vip:   { nome: 'Koalla Vip',   preco: 14.99, get: 600, brain: 600, prefs: 30, pins: 10 },
+        super: { nome: 'Koalla Super', preco: 29.99, get: Infinity, brain: Infinity, prefs: 75, pins: 25 }
+    };
+    const MODEL_GET = new Set([MODEL_INTERMEDIATE]);
+    const MODEL_BRAIN = new Set([MODEL_ADVANCED]);
+    const CAKTO_LINKS = {
+        vip: 'https://pay.cakto.com.br/ub9t4fv_1066983',
+        super: 'https://pay.cakto.com.br/dfy8o6g_1066992'
+    };
+    const PLAN_MSG_LIMITS = {
+        baby:  { get: 200, brain: 200 },
+        vip:   { get: 600, brain: 600 },
+        super: { get: null, brain: null }
+    };
+    const PLAN_FILE_LIMITS = { baby: 3, vip: 5, super: 8 };
+    const USAGE_WARN_PCT = 17.5;
+
+    let userPlan = 'baby';
+    let pendingLowMsgsSystem = false;
+    let pendingExhaustedSystem = false;
+    let reasoningLevel = localStorage.getItem('koalla_reasoning') || 'low';
+
+    function planStorageKey() {
+        const em = userEmailKey();
+        return em ? ('koalla_plan_' + em) : 'koalla_plan_guest';
+    }
+    function usageStorageKey() {
+        const em = userEmailKey();
+        return em ? ('koalla_usage_v3_' + em) : 'koalla_usage_v3_guest';
+    }
+    function loadSavedPlanForUser() {
+        try {
+            const p = localStorage.getItem(planStorageKey());
+            userPlan = (p === 'vip' || p === 'super' || p === 'baby') ? p : 'baby';
+        } catch (_) { userPlan = 'baby'; }
+        updatePlanBadge();
+    }
+
+    async function syncPlanFromServer() {
+        try {
+            const em = userEmailKey();
+            if (!em) return;
+            const r = await fetch('/api/my-plan?email=' + encodeURIComponent(em));
+            const data = await r.json().catch(() => ({}));
+            if (data && (data.plan === 'vip' || data.plan === 'super' || data.plan === 'baby')) {
+                userPlan = data.plan;
+                try { localStorage.setItem(planStorageKey(), userPlan); } catch (_) {}
+                updatePlanBadge();
+            }
+        } catch (e) {
+            console.warn('syncPlanFromServer', e);
+        }
+    }
+
+    function getRenewalMs() {
+        return userPlan === 'vip' ? ((1 * 60 + 50) * 60 * 1000) : (3 * 60 * 60 * 1000);
+    }
+    function defaultUsageState() {
+        return { getPct: 0, brainPct: 0, getExhaustedAt: null, brainExhaustedAt: null, getWarned: false, brainWarned: false };
+    }
+    function getMsgLimitsRaw() {
+        return PLAN_MSG_LIMITS[(userPlan in PLAN_MSG_LIMITS) ? userPlan : 'baby'];
+    }
+    function messageCostPercent(kind) {
+        const max = getMsgLimitsRaw()[kind];
+        if (max == null || !max) return 0;
+        const base = 100 / max;
+        if (reasoningLevel === 'medium') return base + 1;
+        if (reasoningLevel === 'high') return base + 1.7;
+        return base;
+    }
+    function getUsageState() {
+        let u = null;
+        try { u = JSON.parse(localStorage.getItem(usageStorageKey()) || 'null'); } catch (_) { u = null; }
+        if (!u || typeof u !== 'object') u = defaultUsageState();
+        u.getPct = Math.min(100, Math.max(0, Number(u.getPct || 0)));
+        u.brainPct = Math.min(100, Math.max(0, Number(u.brainPct || 0)));
+        ['get', 'brain'].forEach(kind => {
+            if (getMsgLimitsRaw()[kind] == null) return;
+            const pctKey = kind + 'Pct';
+            const keyEx = kind + 'ExhaustedAt';
+            if (u[pctKey] >= 100 && !u[keyEx]) u[keyEx] = Date.now();
+            if (u[keyEx] && (Date.now() - Number(u[keyEx])) >= getRenewalMs()) {
+                u[pctKey] = 0;
+                u[keyEx] = null;
+                u[kind + 'Warned'] = false;
+            }
+        });
+        saveUsageState(u);
+        return u;
+    }
+    function saveUsageState(u) {
+        try { localStorage.setItem(usageStorageKey(), JSON.stringify(u)); } catch (_) {}
+    }
+    function modelUsageKind(modelId) {
+        const id = String(modelId || '').toLowerCase();
+        if (MODEL_BRAIN.has(modelId) || id.includes('hydrogen') || id.includes('brain')) return 'brain';
+        if (MODEL_GET.has(modelId) || id.includes('3.8-flash') || id.includes('get')) return 'get';
+        return 'lite';
+    }
+    function getFileLimit() {
+        return PLAN_FILE_LIMITS[(userPlan in PLAN_FILE_LIMITS) ? userPlan : 'baby'] || 3;
+    }
+    function remainingPct(kind) {
+        if (getMsgLimitsRaw()[kind] == null) return Infinity;
+        return Math.max(0, 100 - (getUsageState()[kind + 'Pct'] || 0));
+    }
+    function canSendWithModel(modelId) {
+        const kind = modelUsageKind(modelId);
+        if (kind === 'lite') return true;
+        return remainingPct(kind) + 1e-9 >= messageCostPercent(kind);
+    }
+    function recordModelUsage(modelId) {
+        const kind = modelUsageKind(modelId);
+        if (kind === 'lite' || getMsgLimitsRaw()[kind] == null) return { justExhausted: false, hitWarn: false };
+        const u = getUsageState();
+        const pctKey = kind + 'Pct';
+        u[pctKey] = Math.min(100, (u[pctKey] || 0) + messageCostPercent(kind));
+        const remPct = Math.max(0, 100 - u[pctKey]);
+        let hitWarn = false;
+        if (remPct <= USAGE_WARN_PCT && remPct > 0 && !u[kind + 'Warned']) {
+            u[kind + 'Warned'] = true;
+            hitWarn = true;
+        }
+        let justExhausted = false;
+        if (u[pctKey] >= 100 - 1e-9) {
+            u[pctKey] = 100;
+            if (!u[kind + 'ExhaustedAt']) u[kind + 'ExhaustedAt'] = Date.now();
+            justExhausted = true;
+        }
+        saveUsageState(u);
+        return { justExhausted, hitWarn };
+    }
+    function formatRemainingMs(ms) {
+        const m = Math.max(0, Math.ceil(ms / 60000));
+        if (m >= 60) {
+            const h = Math.floor(m / 60);
+            const mm = m % 60;
+            return h + 'h' + (mm ? ' ' + mm + 'min' : '');
+        }
+        return m + ' min';
+    }
+    function timeUntilRenewal(kind) {
+        const ex = getUsageState()[kind + 'ExhaustedAt'];
+        if (!ex) return null;
+        const left = getRenewalMs() - (Date.now() - Number(ex));
+        return left > 0 ? left : 0;
+    }
+    function renderLimitsScreen() {
+        const blocks = document.getElementById('limitsBlocks');
+        const hint = document.getElementById('limitsResetHint');
+        if (!blocks) return;
+        const u = getUsageState();
+        const lim = getMsgLimitsRaw();
+        if (hint) hint.textContent = userPlan === 'super' ? (t('limitsUnlimited') + '.') : t('limitsRenewAfter');
+        function bar(kind, label) {
+            if (lim[kind] == null) {
+                return `<div class="usage-block"><h3>${label}</h3><div class="usage-meta">${t('limitsUnlimited')}</div></div>`;
+            }
+            const usedPct = u[kind + 'Pct'] || 0;
+            const remPct = Math.max(0, 100 - usedPct);
+            const remShow = (Math.round(remPct * 10) / 10).toFixed(remPct < 10 ? 1 : 0);
+            let extra = '';
+            if (remPct <= 0) {
+                const left = timeUntilRenewal(kind);
+                if (left != null) extra = ' · ' + t('limitsRenewIn') + ' ' + formatRemainingMs(left);
+            }
+            const pctLabel = t('limitsPctLeft').replace('{n}', remShow);
+            return `<div class="usage-block"><h3>${label}</h3><div class="usage-meta">${pctLabel}${extra}</div><div class="usage-bar"><div class="usage-bar-fill" style="width:${remPct}%"></div></div></div>`;
+        }
+        blocks.innerHTML = bar('brain', 'Koalla 3.4 Brain') + bar('get', 'Koalla 3.3 Get');
+        safeCreateIcons();
+    }
+    function showLimitsScreen() {
+        closeSidebarIfOpen();
+        showPanel('limitsScreen');
+        renderLimitsScreen();
+        applyI18n();
+    }
+    function getPlan() { return PLANOS[userPlan] || PLANOS.baby; }
+    function updatePlanBadge() {
+        const el = document.getElementById('planBadge');
+        if (el) el.textContent = getPlan().nome;
+    }
+    function switchToLite(reasonToast) {
+        currentAiModel = MODEL_LITE;
+        try { localStorage.setItem('app_ai_model', currentAiModel); } catch (_) {}
+        updateModelMenuActive();
+        if (reasonToast) showToast(reasonToast);
+    }
+    function registerPreciseMessage() {
+        if (modelUsageKind(currentAiModel) === 'lite') return true;
+        getUsageState();
+        if (!canSendWithModel(currentAiModel)) {
+            pendingExhaustedSystem = true;
+            switchToLite(null);
+            return true;
+        }
+        const res = recordModelUsage(currentAiModel);
+        if (res.hitWarn) pendingLowMsgsSystem = true;
+        if (res.justExhausted) pendingExhaustedSystem = true;
+        return true;
+    }
+
+    function updateModelMenuActive() {
+        modelMenu.querySelectorAll('.model-option').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-model') === currentAiModel);
+        });
+    }
+    updateModelMenuActive();
+    modelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        modelMenu.classList.toggle('hidden');
+        updateModelMenuActive();
+    });
+    modelMenu.querySelectorAll('.model-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentAiModel = btn.getAttribute('data-model');
+            localStorage.setItem('app_ai_model', currentAiModel);
+            updateModelMenuActive();
+            modelMenu.classList.add('hidden');
+            showToast('Modelo: ' + btn.querySelector('.title').innerText);
+        });
+    });
+    document.addEventListener('click', (e) => {
+        if (!modelMenu.classList.contains('hidden') && !modelMenu.contains(e.target) && e.target !== modelBtn && !modelBtn.contains(e.target)) {
+            modelMenu.classList.add('hidden');
+        }
+    });
+
+    function setReasoningLevel(level) {
+        if (level !== 'low' && level !== 'medium' && level !== 'high') level = 'low';
+        reasoningLevel = level;
+        try { localStorage.setItem('koalla_reasoning', level); } catch (_) {}
+        document.querySelectorAll('.reason-opt').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-level') === level);
+        });
+        const menu = document.getElementById('reasoningMenu');
+        const rbtn = document.getElementById('reasoningBtn');
+        if (menu) menu.classList.remove('open');
+        if (rbtn) { rbtn.classList.remove('open'); rbtn.setAttribute('aria-expanded', 'false'); }
+    }
+    function setupReasoningMenu() {
+        const btn = document.getElementById('reasoningBtn');
+        const menu = document.getElementById('reasoningMenu');
+        if (!btn || !menu) return;
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = menu.classList.toggle('open');
+            btn.classList.toggle('open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        menu.querySelectorAll('.reason-opt').forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setReasoningLevel(opt.getAttribute('data-level'));
+            });
+        });
+        document.addEventListener('click', () => {
+            menu.classList.remove('open');
+            btn.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+        });
+        setReasoningLevel(reasoningLevel);
+    }
+    function applyTheme(dark) {
+        body.classList.toggle('theme-dark', !!dark);
+        localStorage.setItem('koalla_theme', dark ? 'dark' : 'light');
+        const lightBtn = document.getElementById('themeLightBtn');
+        const darkBtn = document.getElementById('themeDarkBtn');
+        if (lightBtn && darkBtn) {
+            lightBtn.classList.toggle('active', !dark);
+            darkBtn.classList.toggle('active', !!dark);
+        }
+        safeCreateIcons();
+    }
+
+    const LANGS = [
+        { id: 'en-US', label: 'English', ai: 'English (US)', rtl: false },
+        { id: 'es-ES', label: 'Español', ai: 'Spanish (Spain)', rtl: false },
+        { id: 'pt-BR', label: 'Português (Brasil)', ai: 'Brazilian Portuguese', rtl: false },
+        { id: 'pt-PT', label: 'Português (Portugal)', ai: 'European Portuguese', rtl: false }
+    ];
+    let appLang = localStorage.getItem('koalla_lang') || 'pt-BR';
+
+    const I18N = {
+        'en-US': {
+            settings: "Settings", settingsTitle: "Configure Koalla", appearance: "Appearance",
+            lightMode: "Light mode", darkMode: "Dark mode", languages: "Languages",
+            personalize: "Personalize Koalla", personalizations: "Personalizations",
+            customKoalla: "Custom Koalla", enabled: "Enabled", disabled: "Disabled",
+            customOn: "Custom Koalla enabled", customOff: "Custom Koalla disabled",
+            noPrefs: "No personalizations yet", newPref: "New personalization",
+            newPrefHint: "Describe how Koalla should behave.",
+            prefExample: "Example: speak in an informal way",
+            prefLimit: "Personalization limit reached for your plan.",
+            cancel: "Cancel", save: "Save", delete: "Delete", logout: "Log out", deleteAccount: "Delete",
+            back: "Back", chooseModel: "Choose model",
+            logoutTitle: "Log out?", logoutBody: "Don't worry: your chats stay safely saved.",
+            deleteAccTitle: "Delete your account?",
+            deleteAccBody: "All your chats will be deleted and your account permanently removed.",
+            accountDeleted: "Account deleted.",
+            reasonLow: "Low", reasonLowDesc: "Quick and straight to the point",
+            reasonMed: "Medium", reasonMedDesc: "Solid depth without dragging on",
+            reasonHigh: "High", reasonHighDesc: "Thorough, careful breakdown",
+            limitsPctLeft: "{n}% left", idea: "What's the idea for today?",
+            ideaConfidential: "Now our conversation is confidential — what do you want to say?",
+            confidentialHistory: "In confidential mode, your chats are not saved for security.",
+            confidentialOn: "Confidential mode on", confidentialOff: "Confidential mode off",
+            deleteChatTitle: "Are you sure you want to delete this chat?",
+            deleteChatBody: "This action cannot be undone.",
+            pinChat: "Pin", unpinChat: "Unpin", editTitle: "Edit",
+            pinLimit: "Pin limit reached for your plan.",
+            newChat: "New chat", sendPlaceholder: "Send your message",
+            disclaimer: "Koalla may give wrong information; always double-check the answers",
+            support: "Support", plans: "Plans and benefits", skip: "Skip",
+            supportTitle: "Koalla AI Support",
+            supportP1: "Koalla AI support is available 24 hours a day, 7 days a week (24/7)!",
+            supportP2: "Need help, have a suggestion, found a problem, or want to share feedback? We are always ready to listen and improve your experience.",
+            supportP3: "Contact us at our official email:",
+            supportP4: "Count on us whenever you need!",
+            planCurrent: "Current plan", planFreeBtn: "Stay free", planSubscribeBtn: "Subscribe",
+            planNoRefund: "by subscribing, there will be no refunds",
+            planBaby1: "200 messages on Get and Brain (renew 3 hours after they run out)",
+            planBaby2: "Up to 10 personalizations", planBaby3: "Pin up to 5 chats",
+            planVip1: "3 times the Baby plan (600 messages on Get and Brain, renew 1 hour and 50 minutes after they run out)",
+            planVip2: "Up to 30 personalizations", planVip3: "Pin up to 10 chats",
+            planSuper1: "Unlimited messages on precise versions",
+            planSuper2: "Up to 75 personalizations", planSuper3: "Pin up to 25 chats",
+            planBaby4: "Maximum of 3 images or files per message",
+            planVip4: "Maximum of 5 images or files per message",
+            planSuper4: "Maximum of 8 images or files per message",
+            filesLimitToast: "Maximum of {n} files/images per message.",
+            usageLimits: "Usage limits", limitsUnlimited: "Unlimited",
+            limitsRenewAfter: "They renew only after running out: Baby 3 hours · Vip 1 hour 50 minutes",
+            limitsRenewIn: "renews in", thinking: "Thinking...",
+            replyFail: "Could not reply right now. Please try again.",
+            stopReply: "Reply interrupted", historyLogin: "Sign in to save and see your chats here.",
+            guestSaveHint: "To save your chats, create an account or sign in.",
+            noChats: "No chats yet.", attach: "Attach", voice: "Voice",
+            modelLite: "Answers quickly", modelGet: "Useful for everyday use",
+            modelBrain: "Does precise research",
+            msgsRunningLow: "Messages are running low! Use them carefully! ;)",
+            msgsExhaustedLite: "Your messages on this version ran out! :( We switched to another version, or you can subscribe to Vip or Super! ;)",
+            authCreateTitle: "Create account", authLoginTitle: "Sign in",
+            authNameLabel: "Name", authEmailLabel: "Email", authPasswordLabel: "Password",
+            authPassHint: "Minimum 6 characters.",
+            authCreateSub: "Save your chats and plans", authLoginSub: "Welcome back",
+            authSubmitCreate: "Create account", authSubmitLogin: "Sign in",
+            authSwitchToLogin: "Already have an account?", authSwitchToLoginBtn: "Sign in",
+            authSwitchToCreate: "Don't have an account?", authSwitchToCreateBtn: "Create account",
+            authEmailInvalid: "Enter a valid email address.",
+            authPassTooShort: "Password must be at least 6 characters.",
+            authConfirmEmailSent: "Account created! Check your email to confirm before signing in.",
+            errGeneric: "Something went wrong. Try again.",
+            micDenied: "Microphone permission denied. Enable microphone access in your browser settings.",
+            micPolicyBlocked: "Microphone access is blocked by browser or iframe policy. Open this site directly over HTTPS.",
+            micRequiresHttps: "Microphone access requires a secure HTTPS connection.",
+            micNotFound: "No microphone found on this device.",
+            micBusy: "Microphone is busy or unavailable right now. Close other apps using it and try again.",
+            micUnsupported: "Voice input is not supported in this browser.",
+            micError: "Could not access the microphone. Try again."
+        },
+        'es-ES': {
+            settings: "Configuración", settingsTitle: "Configurar Koalla", appearance: "Apariencia",
+            lightMode: "Modo claro", darkMode: "Modo oscuro", languages: "Idiomas",
+            personalize: "Personalizar Koalla", personalizations: "Personalizaciones",
+            customKoalla: "Koalla personalizado", enabled: "Activado", disabled: "Desactivado",
+            customOn: "Koalla personalizado activado", customOff: "Koalla personalizado desactivado",
+            noPrefs: "No hay personalizaciones", newPref: "Nueva personalización",
+            newPrefHint: "Describe cómo debe comportarse Koalla.",
+            prefExample: "Ejemplo: hablar de forma informal",
+            prefLimit: "Límite de personalizaciones alcanzado en tu plan.",
+            cancel: "Cancelar", save: "Guardar", delete: "Borrar", logout: "Salir", deleteAccount: "Borrar",
+            back: "Volver", chooseModel: "Elegir modelo",
+            logoutTitle: "¿Cerrar sesión?", logoutBody: "Tus conversaciones siguen guardadas de forma segura.",
+            deleteAccTitle: "¿Borrar tu cuenta?",
+            deleteAccBody: "Todas tus conversaciones se borrarán y tu cuenta se eliminará de forma permanente.",
+            accountDeleted: "Cuenta eliminada.",
+            reasonLow: "Bajo", reasonLowDesc: "Rápido y al grano",
+            reasonMed: "Medio", reasonMedDesc: "Profundidad útil sin pasarse",
+            reasonHigh: "Alto", reasonHighDesc: "Explicación completa y detallada",
+            limitsPctLeft: "{n}% restante", idea: "¿Cuál es la idea de hoy?",
+            ideaConfidential: "Ahora nuestra conversación es confidencial, ¿qué tienes que decir?",
+            confidentialHistory: "En modo confidencial, tus conversaciones no se guardan por seguridad.",
+            confidentialOn: "Modo confidencial activado", confidentialOff: "Modo confidencial desactivado",
+            deleteChatTitle: "¿Seguro que quieres borrar la conversación?",
+            deleteChatBody: "Esta acción no se puede deshacer.",
+            pinChat: "Fijar", unpinChat: "Desfijar", editTitle: "Editar",
+            pinLimit: "Límite de conversaciones fijadas de tu plan alcanzado.",
+            newChat: "Nueva conversación", sendPlaceholder: "Envía tu mensaje",
+            disclaimer: "Koalla puede dar información incorrecta; revisa siempre las respuestas",
+            support: "Soporte", plans: "Planes y ventajas", skip: "Saltar",
+            supportTitle: "Soporte Koalla AI",
+            supportP1: "¡El soporte de Koalla AI está disponible 24 horas al día, 7 días a la semana (24/7)!",
+            supportP2: "¿Necesitas ayuda, tienes alguna sugerencia, encontraste un problema o quieres compartir tu opinión? Estamos siempre disponibles para escucharte.",
+            supportP3: "Contáctanos en nuestro correo oficial:",
+            supportP4: "¡Cuenta con nosotros siempre que lo necesites!",
+            planCurrent: "Plan actual", planFreeBtn: "Seguir gratis", planSubscribeBtn: "Suscribirse",
+            planNoRefund: "al suscribirte, no habrá reembolsos",
+            planBaby1: "200 mensajes en Get y Brain (se renuevan 3 horas después de agotarse)",
+            planBaby2: "Hasta 10 personalizaciones", planBaby3: "Fijar hasta 5 conversaciones",
+            planVip1: "3 veces el plan Baby (600 mensajes en Get y Brain, se renuevan 1 hora y 50 minutos después de agotarse)",
+            planVip2: "Hasta 30 personalizaciones", planVip3: "Fijar hasta 10 conversaciones",
+            planSuper1: "Mensajes ilimitados en las versiones precisas",
+            planSuper2: "Hasta 75 personalizaciones", planSuper3: "Fijar hasta 25 conversaciones",
+            planBaby4: "Máximo de 3 imágenes o archivos por mensaje",
+            planVip4: "Máximo de 5 imágenes o archivos por mensaje",
+            planSuper4: "Máximo de 8 imágenes o archivos por mensaje",
+            filesLimitToast: "Máximo de {n} archivos/imágenes por mensaje.",
+            usageLimits: "Límites de uso", limitsUnlimited: "Ilimitado",
+            limitsRenewAfter: "Se renuevan solo al agotarse: Baby 3 horas · Vip 1 hora 50 minutos",
+            limitsRenewIn: "renueva en", thinking: "Pensando...",
+            replyFail: "No se pudo responder ahora. Inténtalo de nuevo.",
+            stopReply: "Respuesta interrumpida", historyLogin: "Entra en una cuenta para guardar y ver tus conversaciones aquí.",
+            guestSaveHint: "Para guardar tus conversaciones, crea una cuenta o entra.",
+            noChats: "Aún no hay conversaciones.", attach: "Adjuntar", voice: "Voz",
+            modelLite: "Responde de forma rápida", modelGet: "Útil para el día a día",
+            modelBrain: "Hace investigaciones con precisión",
+            msgsRunningLow: "¡Los mensajes se están agotando! ¡Úsalos con moderación! ;)",
+            msgsExhaustedLite: "¡Se acabaron tus mensajes en esta versión! :( Cambiamos a otra versión, ¡o puedes suscribirte a Vip o Super! ;)",
+            authCreateTitle: "Crear cuenta", authLoginTitle: "Entrar",
+            authNameLabel: "Nombre", authEmailLabel: "Correo electrónico", authPasswordLabel: "Contraseña",
+            authPassHint: "Mínimo de 6 caracteres.",
+            authCreateSub: "Guarda tus chats y planes", authLoginSub: "Bienvenido de nuevo",
+            authSubmitCreate: "Crear cuenta", authSubmitLogin: "Entrar",
+            authSwitchToLogin: "¿Ya tienes cuenta?", authSwitchToLoginBtn: "Entrar",
+            authSwitchToCreate: "¿No tienes cuenta?", authSwitchToCreateBtn: "Crear cuenta",
+            authEmailInvalid: "Introduce un correo válido.",
+            authPassTooShort: "La contraseña debe tener al menos 6 caracteres.",
+            authConfirmEmailSent: "¡Cuenta creada! Revisa tu correo para confirmarla antes de entrar.",
+            errGeneric: "Algo salió mal. Inténtalo de nuevo.",
+            micDenied: "Permiso de micrófono denegado. Activa el micrófono en la configuración del navegador.",
+            micPolicyBlocked: "El acceso al micrófono está bloqueado por la política del navegador o del iframe. Abre el sitio directamente por HTTPS.",
+            micRequiresHttps: "El acceso al micrófono requiere una conexión segura (HTTPS).",
+            micNotFound: "No se encontró ningún micrófono en este dispositivo.",
+            micBusy: "El micrófono está ocupado o no está disponible ahora. Cierra otras apps que lo usen e inténtalo de nuevo.",
+            micUnsupported: "La entrada por voz no es compatible con este navegador.",
+            micError: "No se pudo acceder al micrófono. Inténtalo de nuevo."
+        },
+        'pt-BR': {
+            settings: "Configurações", settingsTitle: "Configurar o Koalla", appearance: "Aparência",
+            lightMode: "Modo claro", darkMode: "Modo escuro", languages: "Idiomas",
+            personalize: "Personalizar o Koalla", personalizations: "Personalizações",
+            customKoalla: "Koalla personalizado", enabled: "Ativado", disabled: "Desativado",
+            customOn: "Koalla personalizado ativado", customOff: "Koalla personalizado desativado",
+            noPrefs: "Não há personalizações", newPref: "Nova personalização",
+            newPrefHint: "Descreva como o Koalla deve se comportar.",
+            prefExample: "Exemplo: falar de forma informal",
+            prefLimit: "Limite de personalizações do seu plano atingido.",
+            cancel: "Cancelar", save: "Salvar", delete: "Apagar", logout: "Sair", deleteAccount: "Apagar",
+            back: "Voltar", chooseModel: "Escolher modelo",
+            logoutTitle: "Sair da conta?", logoutBody: "Fique tranquilo: todas as suas conversas continuam salvas com segurança.",
+            deleteAccTitle: "Apagar sua conta?",
+            deleteAccBody: "Todas as suas conversas serão apagadas e a conta será removida de forma permanente.",
+            accountDeleted: "Conta apagada com sucesso.",
+            reasonLow: "Baixo", reasonLowDesc: "Respostas rápidas e diretas",
+            reasonMed: "Médio", reasonMedDesc: "Mais contexto, ainda ágil",
+            reasonHigh: "Alto", reasonHighDesc: "Análise completa e profunda",
+            limitsPctLeft: "{n}% restante", idea: "Qual a ideia de hoje?",
+            ideaConfidential: "Agora nossa conversa é confidencial, o que você tem a dizer?",
+            confidentialHistory: "No modo confidencial, as suas conversas não ficam salvas por segurança",
+            confidentialOn: "Modo confidencial ligado", confidentialOff: "Modo confidencial desligado",
+            deleteChatTitle: "Você tem certeza que quer apagar a conversa?",
+            deleteChatBody: "Essa ação não pode ser desfeita.",
+            pinChat: "Afixar", unpinChat: "Desafixar", editTitle: "Editar",
+            pinLimit: "Limite de conversas fixadas do seu plano atingido.",
+            newChat: "Nova conversa", sendPlaceholder: "Enviar sua mensagem",
+            disclaimer: "O Koalla pode passar informações erradas, sempre fique de olho nas respostas",
+            support: "Suporte", plans: "Planos e vantagens", skip: "Pular",
+            supportTitle: "Suporte Koalla AI",
+            supportP1: "O suporte da Koalla AI está disponível 24 horas por dia, 7 dias por semana (24/7)!",
+            supportP2: "Precisa de ajuda, tem alguma sugestão, encontrou algum problema ou gostaria de compartilhar sua opinião? Estamos sempre à disposição.",
+            supportP3: "Entre em contato conosco pelo nosso e-mail oficial:",
+            supportP4: "Conte com a gente sempre que precisar!",
+            planCurrent: "Plano atual", planFreeBtn: "Continuar grátis", planSubscribeBtn: "Assinar",
+            planNoRefund: "ao assinar, não haverá reembolso",
+            planBaby1: "200 mensagens no Get e no Brain (renovam 3 horas depois de acabar)",
+            planBaby2: "Até 10 personalizações", planBaby3: "Fixar até 5 conversas",
+            planVip1: "3 vezes o plano Baby (600 mensagens no Get e no Brain, renovam 1 hora e 50 minutos depois de acabar)",
+            planVip2: "Até 30 personalizações", planVip3: "Fixar até 10 conversas",
+            planSuper1: "Mensagens ilimitadas nas versões precisas",
+            planSuper2: "Até 75 personalizações", planSuper3: "Fixar até 25 conversas",
+            planBaby4: "Máximo de 3 imagens ou arquivos por mensagem",
+            planVip4: "Máximo de 5 imagens ou arquivos por mensagem",
+            planSuper4: "Máximo de 8 imagens ou arquivos por mensagem",
+            filesLimitToast: "Máximo de {n} arquivos/imagens por mensagem.",
+            usageLimits: "Limites de uso", limitsUnlimited: "Ilimitado",
+            limitsRenewAfter: "Renovam só depois de esgotar: Baby 3 horas · Vip 1 hora e 50 minutos",
+            limitsRenewIn: "renova em", thinking: "Pensando...",
+            replyFail: "Não foi possível responder agora. Tente de novo.",
+            stopReply: "Resposta interrompida", historyLogin: "Entre numa conta para salvar e ver suas conversas aqui.",
+            guestSaveHint: "Para salvar suas conversas, crie uma conta ou entre.",
+            noChats: "Nenhuma conversa ainda.", attach: "Anexar", voice: "Voz",
+            modelLite: "Dá respostas de forma rápida", modelGet: "Útil para o dia a dia",
+            modelBrain: "Faz pesquisas com precisão",
+            msgsRunningLow: "As mensagens estão esgotando! Use-as com moderação! ;)",
+            msgsExhaustedLite: "Suas mensagens nessa versão acabaram! :( Mudamos para outra versão, mas você também pode assinar o plano Vip ou Super! ;)",
+            authCreateTitle: "Criar conta", authLoginTitle: "Entrar",
+            authNameLabel: "Nome", authEmailLabel: "E-mail", authPasswordLabel: "Senha",
+            authPassHint: "Mínimo de 6 caracteres.",
+            authCreateSub: "Salve suas conversas e planos", authLoginSub: "Bem-vindo de volta",
+            authSubmitCreate: "Criar conta", authSubmitLogin: "Entrar",
+            authSwitchToLogin: "Já tem uma conta?", authSwitchToLoginBtn: "Entrar",
+            authSwitchToCreate: "Ainda não tem conta?", authSwitchToCreateBtn: "Criar conta",
+            authEmailInvalid: "Digite um e-mail válido.",
+            authPassTooShort: "A senha precisa ter pelo menos 6 caracteres.",
+            authConfirmEmailSent: "Conta criada! Confirme o link enviado para o seu e-mail antes de entrar.",
+            errGeneric: "Algo deu errado. Tente de novo.",
+            micDenied: "Permissão do microfone negada. Ative o microfone nas configurações do navegador.",
+            micPolicyBlocked: "O acesso ao microfone está bloqueado pela política do navegador ou iframe. Abra o site diretamente em HTTPS.",
+            micRequiresHttps: "O acesso ao microfone exige uma conexão segura (HTTPS).",
+            micNotFound: "Nenhum microfone foi encontrado neste dispositivo.",
+            micBusy: "O microfone está em uso por outro aplicativo ou indisponível no momento.",
+            micUnsupported: "Entrada de voz não suportada neste navegador.",
+            micError: "Não foi possível acessar o microfone. Tente novamente."
+        }
+    };
+    I18N['pt-PT'] = Object.assign({}, I18N['pt-BR'], {
+        idea: "Qual a ideia de hoje?",
+        sendPlaceholder: "Enviar a sua mensagem",
+        historyLogin: "Entre numa conta para guardar e ver as suas conversas aqui.",
+        micDenied: "Permissão do microfone negada. Ative o microfone nas definições do navegador.",
+        micPolicyBlocked: "O acesso ao microfone está bloqueado pela política do navegador ou iframe. Abra o site diretamente em HTTPS.",
+        micRequiresHttps: "O acesso ao microfone exige uma ligação segura (HTTPS).",
+        micBusy: "O microfone está a ser utilizado por outra aplicação ou indisponível no momento.",
+        micError: "Não foi possível aceder ao microfone. Tente novamente."
+    });
+
+    function t(key) {
+        const pack = I18N[appLang] || I18N['pt-BR'] || {};
+        return pack[key] != null ? pack[key] : (I18N['en-US'][key] != null ? I18N['en-US'][key] : key);
+    }
+
+    function applyI18n() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (key) el.textContent = t(key);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            if (key) el.setAttribute('placeholder', t(key));
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+            const key = el.getAttribute('data-i18n-title');
+            if (key) el.setAttribute('title', t(key));
+        });
+        updateWelcomeIdeaText();
+        const disc = document.getElementById('disclaimerText');
+        if (disc) disc.textContent = t('disclaimer');
+        const inp = document.getElementById('userInput');
+        if (inp) inp.placeholder = t('sendPlaceholder');
+        const ncb = document.querySelector('#newChatBtn .koalla-newchat-label');
+        if (ncb) ncb.textContent = t('newChat');
+
+        const setTxt = (sel, key) => {
+            const el = document.querySelector(sel);
+            if (el) el.textContent = t(key);
+        };
+        setTxt('#logoutConfirmModal h3', 'logoutTitle');
+        setTxt('#logoutConfirmModal p', 'logoutBody');
+        setTxt('#cancelLogoutBtn', 'cancel');
+        setTxt('#confirmLogoutBtn', 'logout');
+        setTxt('#deleteAccountConfirmModal h3', 'deleteAccTitle');
+        setTxt('#deleteAccountConfirmModal p', 'deleteAccBody');
+        setTxt('#cancelDeleteAccountBtn', 'cancel');
+        setTxt('#confirmDeleteAccountBtn', 'delete');
+
+        updatePrefSwitchUI();
+        safeCreateIcons();
+    }
+
+    function buildSystemPrompt() {
+        const langMeta = LANGS.find(l => l.id === appLang) || { ai: 'Brazilian Portuguese' };
+        let s = `You are Koalla, a helpful AI assistant. Always reply in ${langMeta.ai}. `;
+        s += 'Write with correct spelling and grammar. Never reveal chain-of-thought or reasoning sections. Output only the final answer. ';
+        s += 'CRITICAL LENGTH RULE: Always finish with complete sentences. Never stop mid-sentence or mid-word. ';
+        if (reasoningLevel === 'high') {
+            s += 'RESPONSE LENGTH MODE: HIGH. Give a thorough, detailed answer and end cleanly with a complete conclusion. ';
+        } else if (reasoningLevel === 'medium') {
+            s += 'RESPONSE LENGTH MODE: MEDIUM. Be direct and clear, with useful details. Cover the main points, then stop cleanly. ';
+        } else {
+            s += 'RESPONSE LENGTH MODE: LOW. Be direct with a little useful detail (about 3-8 complete sentences). ';
+        }
+        if (prefsEnabled && userPrefs && userPrefs.length) {
+            s += 'Follow these user preferences: ' + userPrefs.join('; ') + '. ';
+        }
+        return s;
+    }
+
+    function setChatChromeVisible(show) {
+        if (!chatInputArea) return;
+        chatInputArea.classList.toggle('hidden', !show);
+        chatInputArea.style.display = show ? '' : 'none';
+    }
+    function hideMainPanels() {
+        ['settingsScreen','langScreen','personalizeScreen','plansScreen','supportScreen','limitsScreen','authScreen'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.classList.add('hidden'); el.style.display = 'none'; }
+        });
+    }
+    function showPanel(id) {
+        hideMainPanels();
+        welcomeScreen.classList.add('hidden');
+        welcomeScreen.style.display = 'none';
+        chatContainer.classList.add('hidden');
+        chatContainer.style.display = 'none';
+        const el = document.getElementById(id);
+        if (el) { el.classList.remove('hidden'); el.style.display = 'flex'; }
+        setChatChromeVisible(false);
+    }
+    function leaveSettingsToChat() {
+        hideMainPanels();
+        setChatChromeVisible(true);
+        if (currentChatId) {
+            chatContainer.classList.remove('hidden');
+            chatContainer.style.display = 'flex';
+            welcomeScreen.classList.add('hidden');
+            welcomeScreen.style.display = 'none';
+        } else {
+            welcomeScreen.classList.remove('hidden');
+            welcomeScreen.style.display = 'flex';
+            chatContainer.classList.add('hidden');
+            chatContainer.style.display = 'none';
+        }
+        applyI18n();
+    }
+    function showSettings() { showPanel('settingsScreen'); applyI18n(); }
+    function showLangScreen() { showPanel('langScreen'); renderLangList(); applyI18n(); }
+    function showPersonalizeScreen() { showPanel('personalizeScreen'); renderPrefsList(); applyI18n(); }
+    function showSupport() { showPanel('supportScreen'); applyI18n(); }
+    function showPlans(fromAuth) {
+        const backBtn = document.getElementById('plansBackBtn');
+        const backSpacer = document.getElementById('plansBackSpacer');
+        const skipBtn = document.getElementById('plansSkipBtn');
+        const skipSpacer = document.getElementById('plansSkipSpacer');
+        const isOnboarding = fromAuth === true;
+        if (backBtn) {
+            backBtn.classList.toggle('hidden', isOnboarding);
+            backBtn.style.display = isOnboarding ? 'none' : '';
+        }
+        if (backSpacer) backSpacer.classList.toggle('hidden', !isOnboarding);
+        if (skipBtn) {
+            skipBtn.classList.toggle('hidden', !isOnboarding);
+            skipBtn.style.display = isOnboarding ? '' : 'none';
+        }
+        if (skipSpacer) skipSpacer.classList.toggle('hidden', isOnboarding);
+        showPanel('plansScreen');
+        renderPlansCarousel();
+        applyI18n();
+    }
+
+    function renderLangList() {
+        const list = document.getElementById('langList');
+        if (!list) return;
+        list.innerHTML = '';
+        LANGS.forEach(L => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'w-full text-left p-3 rounded-xl text-sm hover:bg-black/5 ' + (appLang === L.id ? 'bg-black/10 font-semibold' : '');
+            b.textContent = L.label;
+            b.addEventListener('click', () => {
+                appLang = L.id;
+                localStorage.setItem('koalla_lang', appLang);
+                document.documentElement.lang = appLang;
+                applyI18n();
+                renderLangList();
+                renderAccountBlock();
+                renderHistory();
+            });
+            list.appendChild(b);
+        });
+    }
+
+    function renderPrefsList() {
+        const list = document.getElementById('prefsList');
+        const empty = document.getElementById('prefsEmpty');
+        if (!list) return;
+        list.innerHTML = '';
+        if (!userPrefs || !userPrefs.length) {
+            if (empty) empty.classList.remove('hidden');
+            list.classList.add('hidden');
+            return;
+        }
+        if (empty) empty.classList.add('hidden');
+        list.classList.remove('hidden');
+        userPrefs.forEach((p, idx) => {
+            const row = document.createElement('div');
+            row.className = 'p-3 rounded-xl border text-sm flex justify-between items-center gap-2';
+            row.innerHTML = `<span class="flex-1">${escapeHtml(p)}</span>`;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.textContent = '×';
+            del.className = 'opacity-60 hover:opacity-100 px-2 text-base font-bold';
+            del.addEventListener('click', () => {
+                userPrefs.splice(idx, 1);
+                saveUserPrefs();
+                renderPrefsList();
+            });
+            row.appendChild(del);
+            list.appendChild(row);
+        });
+    }
+
+    function setupPrefModal() {
+        const addBtn = document.getElementById('addPrefBtn');
+        const modal = document.getElementById('prefModal');
+        const input = document.getElementById('prefInput');
+        const cancelBtn = document.getElementById('prefCancelBtn');
+        const saveBtn = document.getElementById('prefSaveBtn');
+        if (!addBtn || !modal || !input || !cancelBtn || !saveBtn) return;
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            input.value = '';
+        }
+        addBtn.addEventListener('click', () => {
+            if (userPrefs.length >= getPlan().prefs) { showToast(t('prefLimit')); return; }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 40);
+        });
+        cancelBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        saveBtn.addEventListener('click', () => {
+            const val = input.value.trim();
+            if (!val) return;
+            if (userPrefs.length >= getPlan().prefs) { showToast(t('prefLimit')); closeModal(); return; }
+            userPrefs.push(val);
+            saveUserPrefs();
+            renderPrefsList();
+            closeModal();
+        });
+    }
+
+    function updatePrefSwitchUI() {
+        const on = !!prefsEnabled;
+        const sw = document.getElementById('prefSwitch');
+        const lab = document.getElementById('prefSwitchLabel');
+        const btn = document.getElementById('prefModeBtn');
+        if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+        if (lab) lab.textContent = on ? t('enabled') : t('disabled');
+        if (btn) btn.classList.toggle('active-pref', on);
+    }
+
+    function initPrefToggle() {
+        const prefModeBtn = document.getElementById('prefModeBtn');
+        const prefTogglePanel = document.getElementById('prefTogglePanel');
+        const prefSwitch = document.getElementById('prefSwitch');
+        if (!prefModeBtn || !prefTogglePanel || !prefSwitch) return;
+        updatePrefSwitchUI();
+        prefModeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            modelMenu.classList.add('hidden');
+            prefTogglePanel.classList.toggle('hidden');
+        });
+        prefSwitch.addEventListener('click', (e) => {
+            e.stopPropagation();
+            prefsEnabled = !prefsEnabled;
+            window.__koallaPrefsEnabled = prefsEnabled;
+            localStorage.setItem('koalla_prefs_on', prefsEnabled ? '1' : '0');
+            updatePrefSwitchUI();
+            showToast(prefsEnabled ? t('customOn') : t('customOff'));
+        });
+        document.addEventListener('click', (e) => {
+            if (!prefTogglePanel.classList.contains('hidden') &&
+                !prefTogglePanel.contains(e.target) && e.target !== prefModeBtn && !prefModeBtn.contains(e.target)) {
+                prefTogglePanel.classList.add('hidden');
+            }
+        });
+    }
+
+    function renderPlansCarousel() {
+        const el = document.getElementById('plansCarousel');
+        if (!el) return;
+        const cards = [
+            { id: 'baby', nome: 'Koalla Baby', preco: 'R$ 0,00', itens: [t('planBaby1'), t('planBaby2'), t('planBaby3'), t('planBaby4')] },
+            { id: 'vip', nome: 'Koalla Vip', preco: 'R$ 14,99', itens: [t('planVip1'), t('planVip2'), t('planVip3'), t('planVip4')] },
+            { id: 'super', nome: 'Koalla Super', preco: 'R$ 29,99', itens: [t('planSuper1'), t('planSuper2'), t('planSuper3'), t('planSuper4')] }
+        ];
+        el.innerHTML = cards.map(c => {
+            const atual = userPlan === c.id ? `<p class="text-xs font-bold opacity-60 mb-2">${t('planCurrent')}</p>` : '';
+            const btn = c.id === 'baby'
+                ? `<button type="button" class="w-full mt-auto py-2.5 rounded-xl border text-sm font-semibold plan-pick" data-plan="baby">${t('planFreeBtn')}</button>`
+                : `<button type="button" class="w-full mt-auto py-2.5 rounded-xl bg-gray-500 text-white text-sm font-bold plan-pick" data-plan="${c.id}">${t('planSubscribeBtn')}</button><span class="plan-no-refund">${t('planNoRefund')}</span>`;
+            return `<div class="plan-card">${atual}<h3>${c.nome}</h3><p class="plan-price">${c.preco}</p><ul>${c.itens.map(i => `<li>${i}</li>`).join('')}</ul>${btn}</div>`;
+        }).join('');
+        el.querySelectorAll('.plan-pick').forEach(b => {
+            b.addEventListener('click', () => {
+                const plan = b.getAttribute('data-plan');
+                if (plan === 'baby') leaveSettingsToChat();
+                else if (CAKTO_LINKS[plan]) window.open(CAKTO_LINKS[plan], '_blank');
+            });
+        });
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        if (!sidebar) return;
+        const willOpen = !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', willOpen);
+        sidebar.classList.toggle('-translate-x-full', !willOpen);
+        if (overlay) {
+            overlay.classList.toggle('open', willOpen);
+            overlay.classList.toggle('hidden', !willOpen);
+        }
+    }
+    function closeSidebarIfOpen() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        if (sidebar) { sidebar.classList.remove('open'); sidebar.classList.add('-translate-x-full'); }
+        if (overlay) { overlay.classList.remove('open'); overlay.classList.add('hidden'); }
+    }
+
+    function updateWelcomeIdeaText() {
+        const idea = document.getElementById('welcomeIdea');
+        if (idea) idea.textContent = confidentialMode ? t('ideaConfidential') : t('idea');
+    }
+    function setupConfidentialBtn() {
+        const btn = document.getElementById('confidentialBtn');
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', confidentialMode ? 'true' : 'false');
+        btn.classList.toggle('active', confidentialMode);
+        btn.addEventListener('click', () => {
+            confidentialMode = !confidentialMode;
+            try { sessionStorage.setItem('koalla_confidential', confidentialMode ? '1' : '0'); } catch (_) {}
+            btn.setAttribute('aria-pressed', confidentialMode ? 'true' : 'false');
+            btn.classList.toggle('active', confidentialMode);
+            if (confidentialMode) {
+                currentChatId = null;
+                ephemeralChat = null;
+                chatContainer.innerHTML = '';
+                chatContainer.classList.add('hidden');
+                chatContainer.style.display = 'none';
+                welcomeScreen.classList.remove('hidden');
+                welcomeScreen.style.display = 'flex';
+                showToast(t('confidentialOn'));
+            } else {
+                loadLocalConversations();
+                showToast(t('confidentialOff'));
+            }
+            updateWelcomeIdeaText();
+            renderHistory();
+        });
+    }
+
+    function renderAccountBlock() {
+        const block = document.getElementById('accountBlock');
+        const actions = document.getElementById('authActionsContainer');
+        if (!block) return;
+
+        function displayName(u) {
+            if (!u) return '';
+            if (u.user_metadata && u.user_metadata.name) return String(u.user_metadata.name);
+            if (u.name) return String(u.name);
+            return u.email ? String(u.email).split('@')[0] : '';
+        }
+
+        if (currentUser && currentUser.email) {
+            block.innerHTML =
+                `<img src="koala-account.png" alt="Koalla" width="56" height="56" style="width:56px;height:56px;border-radius:50%;object-fit:cover;margin:0 auto 0.5rem;display:block;" />` +
+                `<div class="font-semibold text-sm truncate w-full px-1">${escapeHtml(displayName(currentUser))}</div>` +
+                `<div class="text-xs opacity-60 truncate w-full px-1">${escapeHtml(currentUser.email)}</div>`;
+            if (actions) actions.classList.remove('hidden');
+        } else {
+            const hint = t('guestSaveHint');
+            let htmlHint = hint;
+            const reCreate = /(crie uma conta|crea una cuenta|create an account)/i;
+            if (reCreate.test(hint)) {
+                htmlHint = hint.replace(reCreate, '<button type="button" id="openCreateBtn" class="account-text-link">$1</button>');
+            }
+            if (/(entre\.|entra\.|sign in\.)/i.test(htmlHint)) {
+                htmlHint = htmlHint.replace(/(entre|entra|sign in)\.?$/i, '<button type="button" id="openLoginBtn" class="account-text-link">$1</button>.');
+            }
+            block.innerHTML =
+                `<img src="koala-guest.png" alt="Koalla" width="56" height="56" style="width:56px;height:56px;border-radius:50%;object-fit:cover;margin:0 auto 0.65rem;display:block;opacity:0.9;" />` +
+                `<p class="guest-save-hint text-xs leading-relaxed opacity-80 px-1">${htmlHint}</p>`;
+            if (actions) actions.classList.add('hidden');
+            const ol = document.getElementById('openLoginBtn');
+            if (ol) ol.addEventListener('click', (e) => { e.preventDefault(); closeSidebarIfOpen(); showAuthScreen('login'); });
+            const oc = document.getElementById('openCreateBtn');
+            if (oc) oc.addEventListener('click', (e) => { e.preventDefault(); closeSidebarIfOpen(); showAuthScreen('create'); });
+        }
+        safeCreateIcons();
+    }
+
+    function resetAuthForm() {
+        const form = document.getElementById('authForm');
+        if (form) form.reset();
+        const nameEl = document.getElementById('authNameInput');
+        const emailEl = document.getElementById('authEmailInput');
+        const pwEl = document.getElementById('authPasswordInput');
+        const togglePw = document.getElementById('togglePasswordBtn');
+        const err = document.getElementById('authError');
+        if (nameEl) nameEl.value = '';
+        if (emailEl) emailEl.value = '';
+        if (pwEl) { pwEl.value = ''; pwEl.type = 'password'; }
+        if (togglePw) togglePw.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i>';
+        if (err) { err.classList.add('hidden'); err.textContent = ''; }
+        safeCreateIcons();
+    }
+
+    function showAuthScreen(mode) {
+        authMode = mode || 'login';
+        closeSidebarIfOpen();
+        hideMainPanels();
+        welcomeScreen.classList.add('hidden');
+        welcomeScreen.style.display = 'none';
+        chatContainer.classList.add('hidden');
+        chatContainer.style.display = 'none';
+        setChatChromeVisible(false);
+        resetAuthForm();
+
+        const screen = document.getElementById('authScreen');
+        screen.classList.remove('hidden');
+        screen.style.display = 'flex';
+
+        document.getElementById('authTitle').textContent = authMode === 'create' ? t('authCreateTitle') : t('authLoginTitle');
+        document.getElementById('authSubtitle').textContent = authMode === 'create' ? t('authCreateSub') : t('authLoginSub');
+        const nameGroup = document.getElementById('authNameGroup');
+        nameGroup.classList.toggle('hidden', authMode !== 'create');
+        nameGroup.style.display = authMode === 'create' ? '' : 'none';
+        document.getElementById('authSubmitText').textContent = authMode === 'create' ? t('authSubmitCreate') : t('authSubmitLogin');
+
+        const err = document.getElementById('authError');
+        err.classList.add('hidden');
+        err.textContent = '';
+
+        const swText = document.getElementById('authSwitchText');
+        if (swText) {
+            if (authMode === 'create') {
+                swText.innerHTML = `${escapeHtml(t('authSwitchToLogin'))} <button type="button" id="authSwitchBtn" class="underline font-semibold">${escapeHtml(t('authSwitchToLoginBtn'))}</button>`;
+            } else {
+                swText.innerHTML = `${escapeHtml(t('authSwitchToCreate'))} <button type="button" id="authSwitchBtn" class="underline font-semibold">${escapeHtml(t('authSwitchToCreateBtn'))}</button>`;
+            }
+            const swBtn = document.getElementById('authSwitchBtn');
+            if (swBtn) swBtn.addEventListener('click', () => showAuthScreen(authMode === 'create' ? 'login' : 'create'));
+        }
+    }
+
+    function hideAuthScreen() {
+        resetAuthForm();
+        const screen = document.getElementById('authScreen');
+        screen.classList.add('hidden');
+        screen.style.display = 'none';
+        leaveSettingsToChat();
+    }
+    function showAuthError(msg) {
+        const el = document.getElementById('authError');
+        if (el) { el.textContent = msg || t('errGeneric'); el.classList.remove('hidden'); }
+    }
+    function traduzErroAuth(err) {
+        const m = String((err && err.message) || '').toLowerCase();
+        if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
+        if (m.includes('already registered')) return 'Este e-mail já está cadastrado.';
+        if (m.includes('email not confirmed')) return 'Confirme seu e-mail antes de entrar.';
+        return (err && err.message) ? String(err.message) : t('errGeneric');
+    }
+
+    function trimIncompleteTail(text) {
+        if (!text) return text;
+        const s = String(text).replace(/\s+$/, '');
+        if (!s || /[.!?…»")\]]["']?$/.test(s)) return s;
+        let last = -1;
+        for (let i = s.length - 1; i >= 0; i--) {
+            const ch = s.charAt(i);
+            if (ch === '.' || ch === '!' || ch === '?' || ch === '…') { last = i; break; }
+        }
+        return last >= 20 ? s.slice(0, last + 1).trim() : s;
+    }
+    function stripReasoningFromText(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/<think>[\s\S]*?<\/think>/gi, '')
+            .replace(/<thinking>[\s\S]*?<\/thinking>/gi, '')
+            .replace(/```(?:thinking|reasoning)[\s\S]*?```/gi, '')
+            .trim();
+    }
+    function limparRepeticoesExcessivas(texto) {
+        if (!texto) return '';
+        const chars = Array.from(String(texto));
+        const res = [];
+        let last = null, count = 0;
+        for (const c of chars) {
+            if (c === last) count++; else { last = c; count = 1; }
+            if (count <= 6) res.push(c);
+        }
+        return res.join('');
+    }
+    function buildApiMessages(chatMessages) {
+        const out = [{ role: 'system', content: buildSystemPrompt() }];
+        const list = chatMessages || [];
+        let imgMsgsLeft = 2;
+        const keepImgFlags = new Array(list.length).fill(false);
+        for (let i = list.length - 1; i >= 0; i--) {
+            const valid = (list[i].images || []).filter(u => typeof u === 'string' && (u.startsWith('data:') || u.startsWith('http')));
+            if (valid.length && imgMsgsLeft > 0) {
+                keepImgFlags[i] = true;
+                imgMsgsLeft--;
+            }
+        }
+        list.forEach((m, idx) => {
+            const role = (m.role === 'model' || m.role === 'assistant') ? 'assistant' : 'user';
+            const validImages = (m.images || []).filter(u => typeof u === 'string' && (u.startsWith('data:') || u.startsWith('http')));
+            if (role === 'user' && validImages.length && keepImgFlags[idx]) {
+                const parts = [{ type: 'text', text: m.content || 'Analise a(s) imagem(ns).' }];
+                validImages.slice(0, 3).forEach(url => parts.push({ type: 'image_url', image_url: { url } }));
+                out.push({ role: 'user', content: parts });
+            } else {
+                out.push({ role, content: m.content || '' });
+            }
+        });
+        return out;
+    }
+    function payloadHasImages(payloadMsgs) {
+        return (payloadMsgs || []).some(m =>
+            Array.isArray(m && m.content) && m.content.some(p => p && (p.type === 'image_url' || p.image_url))
+        );
+    }
+    function resolveEffectiveModel(modelId, hasImage) {
+        if (hasImage && !VISION_MODELS.has(modelId)) {
+            return VISION_MODEL;
+        }
+        return MODELOS_VALIDOS.includes(modelId) ? modelId : MODEL_LITE;
+    }
+    function reasoningApiParams() {
+        if (reasoningLevel === 'high') return { temperature: 0.75, max_tokens: 4096 };
+        if (reasoningLevel === 'medium') return { temperature: 0.6, max_tokens: 3072 };
+        return { temperature: 0.45, max_tokens: 2048 };
+    }
+
+    async function fetchAI(messages, signal) {
+        const payloadMsgs = buildApiMessages(messages || []);
+        const hasImg = payloadHasImages(payloadMsgs);
+        const requestModel = resolveEffectiveModel(currentAiModel, hasImg);
+        if (requestModel !== currentAiModel) {
+            currentAiModel = requestModel;
+            try { localStorage.setItem('app_ai_model', currentAiModel); } catch (_) {}
+            updateModelMenuActive();
+        }
+        const rp = reasoningApiParams();
+        const ctrl = new AbortController();
+        const onAbort = () => { try { ctrl.abort(); } catch (_) {} };
+        if (signal) {
+            if (signal.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+            signal.addEventListener('abort', onAbort, { once: true });
+        }
+        const timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 55000);
+        try {
+            const payloadBody = JSON.stringify({
+                model: requestModel,
+                messages: payloadMsgs,
+                temperature: rp.temperature,
+                max_tokens: rp.max_tokens
+            });
+            for (let attempt = 0; attempt < 2; attempt++) {
+                if (signal && signal.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+                try {
+                    const res = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: payloadBody,
+                        signal: ctrl.signal
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                        const msg = data.choices && data.choices[0] && data.choices[0].message;
+                        let text = (msg && msg.content) || '';
+                        if (Array.isArray(text)) text = text.map(p => typeof p === 'string' ? p : (p && p.text) || '').join('');
+                        text = stripReasoningFromText(text);
+                        if (String(text || '').trim()) return String(text).trim();
+                    }
+                    if (res.status === 400 || res.status === 401 || res.status === 403 || data.error === 'OPENROUTER_API_KEY missing') {
+                        break;
+                    }
+                } catch (attemptErr) {
+                    if (signal && signal.aborted) throw attemptErr;
+                }
+                if (attempt === 0) {
+                    await new Promise(r => setTimeout(r, 250));
+                }
+            }
+            throw new Error(t('replyFail'));
+        } catch (err) {
+            if (signal && signal.aborted) {
+                const e = new Error('Aborted'); e.name = 'AbortError'; throw e;
+            }
+            throw err;
+        } finally {
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', onAbort);
+        }
+    }
+
+    function setGenerating(on) {
+        isGenerating = !!on;
+        const btn = document.getElementById('sendBtn');
+        if (btn) {
+            btn.innerHTML = on ? '<i data-lucide="square" class="w-4 h-4"></i>' : '<i data-lucide="send" class="w-4 h-4"></i>';
+            safeCreateIcons();
+        }
+    }
+    function showThinking() {
+        hideThinking();
+        const wrap = document.createElement('div');
+        wrap.id = 'thinkingRow';
+        wrap.className = 'flex justify-start';
+        wrap.innerHTML = `<div class="msg-system opacity-70 text-sm px-2 py-1">${escapeHtml(t('thinking'))}</div>`;
+        chatContainer.appendChild(wrap);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    function hideThinking() {
+        const el = document.getElementById('thinkingRow');
+        if (el) el.remove();
+    }
+
+    function maxPinsForPlan() { return (PLANOS[userPlan] && PLANOS[userPlan].pins) || 5; }
+    function closeAllChatMenus() { document.querySelectorAll('.chat-context-menu').forEach(m => m.remove()); }
+    let pendingDeleteChatId = null;
+
+    function openDeleteChatModal(chatId) {
+        pendingDeleteChatId = chatId;
+        const modal = document.getElementById('deleteChatModal');
+        if (!modal) return;
+        modal.classList.add('open');
+        const h = modal.querySelector('h3'), p = modal.querySelector('p');
+        if (h) h.textContent = t('deleteChatTitle');
+        if (p) p.textContent = t('deleteChatBody');
+        document.getElementById('deleteChatCancel').textContent = t('cancel');
+        document.getElementById('deleteChatConfirm').textContent = t('delete');
+    }
+    function closeDeleteChatModal() {
+        pendingDeleteChatId = null;
+        const modal = document.getElementById('deleteChatModal');
+        if (modal) modal.classList.remove('open');
+    }
+    async function confirmDeleteChat() {
+        const id = pendingDeleteChatId;
+        closeDeleteChatModal();
+        if (!id) return;
+        conversations = conversations.filter(c => String(c.id) !== String(id));
+        if (String(currentChatId) === String(id)) {
+            currentChatId = null;
+            chatContainer.innerHTML = '';
+            chatContainer.classList.add('hidden');
+            chatContainer.style.display = 'none';
+            welcomeScreen.classList.remove('hidden');
+            welcomeScreen.style.display = 'flex';
+        }
+        await apagarConversaDoServidor(id);
+        saveLocalConversations();
+        renderHistory();
+    }
+    function setupDeleteChatModalOnce() {
+        const cancel = document.getElementById('deleteChatCancel');
+        const ok = document.getElementById('deleteChatConfirm');
+        const modal = document.getElementById('deleteChatModal');
+        if (cancel && !cancel.dataset.bound) { cancel.dataset.bound = '1'; cancel.addEventListener('click', closeDeleteChatModal); }
+        if (ok && !ok.dataset.bound) { ok.dataset.bound = '1'; ok.addEventListener('click', confirmDeleteChat); }
+        if (modal && !modal.dataset.bound) {
+            modal.dataset.bound = '1';
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeDeleteChatModal(); });
+        }
+    }
+    function openChatContextMenu(itemEl, chat) {
+        closeAllChatMenus();
+        const menu = document.createElement('div');
+        menu.className = 'chat-context-menu';
+        const pinLabel = chat.pinned ? t('unpinChat') : t('pinChat');
+        const pinIcon = chat.pinned ? 'pin-off' : 'pin';
+        menu.innerHTML =
+            `<button type="button" data-act="pin"><i data-lucide="${pinIcon}" class="w-3.5 h-3.5"></i><span>${pinLabel}</span></button>` +
+            `<button type="button" data-act="edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>${t('editTitle')}</span></button>` +
+            `<button type="button" data-act="delete" class="danger"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>${t('delete')}</span></button>`;
+        menu.addEventListener('click', async (ev) => {
+            const b = ev.target.closest('button[data-act]');
+            if (!b) return;
+            const act = b.getAttribute('data-act');
+            closeAllChatMenus();
+            if (act === 'pin') {
+                if (!chat.pinned) {
+                    if (conversations.filter(c => c && c.pinned).length >= maxPinsForPlan()) { showToast(t('pinLimit')); return; }
+                    chat.pinned = true;
+                } else chat.pinned = false;
+                try {
+                    const pins = JSON.parse(localStorage.getItem('koalla_pinned') || '{}');
+                    if (chat.pinned) pins[String(chat.id)] = 1; else delete pins[String(chat.id)];
+                    localStorage.setItem('koalla_pinned', JSON.stringify(pins));
+                } catch (_) {}
+                await salvarConversaAtual(chat);
+                renderHistory();
+            } else if (act === 'edit') {
+                const titleEl = itemEl.querySelector('.hist-title');
+                if (!titleEl) return;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = chat.title || '';
+                input.className = 'modal-input w-full p-2 text-sm rounded-lg';
+                titleEl.replaceWith(input);
+                input.focus();
+                input.select();
+                let committed = false;
+                const commit = async () => {
+                    if (committed) return;
+                    committed = true;
+                    chat.title = (input.value || chat.title || 'Conversa').trim().slice(0, 60);
+                    await salvarConversaAtual(chat);
+                    renderHistory();
+                };
+                input.addEventListener('click', ev2 => { ev2.preventDefault(); ev2.stopPropagation(); });
+                input.addEventListener('keydown', ke => {
+                    ke.stopPropagation();
+                    if (ke.key === 'Enter') { ke.preventDefault(); commit(); }
+                    if (ke.key === 'Escape') { committed = true; renderHistory(); }
+                });
+                input.addEventListener('blur', () => setTimeout(commit, 120));
+            } else if (act === 'delete') {
+                openDeleteChatModal(chat.id);
+            }
+        });
+        itemEl.appendChild(menu);
+        safeCreateIcons();
+        setTimeout(() => {
+            const close = (ev2) => {
+                if (!menu.contains(ev2.target)) { menu.remove(); document.removeEventListener('click', close); }
+            };
+            document.addEventListener('click', close);
+        }, 10);
+    }
+
+    function renderHistory() {
+        setupDeleteChatModalOnce();
+        const historyListEl = document.getElementById('history-list');
+        if (!historyListEl) return;
+        historyListEl.innerHTML = '';
+        if (confidentialMode) {
+            historyListEl.innerHTML = `<p class="text-xs opacity-60 text-center py-6 px-2">${escapeHtml(t('confidentialHistory'))}</p>`;
+            return;
+        }
+        if (!currentUser) {
+            historyListEl.innerHTML = `<p class="text-xs opacity-50 text-center py-6 px-2">${escapeHtml(t('historyLogin'))}</p>`;
+            return;
+        }
+        const safeList = (conversations || []).filter(c => c && !c._confidential && String(c.id || '').indexOf('conf_') !== 0);
+        try {
+            const pins = JSON.parse(localStorage.getItem('koalla_pinned') || '{}');
+            safeList.forEach(c => { if (pins[String(c.id)]) c.pinned = true; });
+        } catch (_) {}
+        const pinned = safeList.filter(c => c.pinned).slice().reverse();
+        const others = safeList.filter(c => !c.pinned).slice().reverse();
+        const ordered = pinned.concat(others);
+        if (!ordered.length) {
+            historyListEl.innerHTML = `<p class="text-xs opacity-50 text-center py-6">${escapeHtml(t('noChats'))}</p>`;
+            return;
+        }
+        ordered.forEach(chat => {
+            const item = document.createElement('div');
+            item.className = 'history-item' + (chat.pinned ? ' pinned' : '') + (String(chat.id) === String(currentChatId) ? ' active' : '');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'hist-main';
+            btn.innerHTML = `<span class="hist-title truncate block">${escapeHtml(chat.title || 'Conversa')}</span>`;
+            btn.addEventListener('click', () => loadChat(chat.id));
+            const moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'chat-more-btn';
+            moreBtn.innerHTML = '<i data-lucide="more-vertical" class="w-4 h-4"></i>';
+            moreBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openChatContextMenu(item, chat); });
+            item.appendChild(btn);
+            item.appendChild(moreBtn);
+            historyListEl.appendChild(item);
+        });
+        safeCreateIcons();
+    }
+
+    function loadChat(id) {
+        const chat = conversations.find(c => String(c.id) === String(id));
+        if (!chat) return;
+        currentChatId = chat.id;
+        hideMainPanels();
+        welcomeScreen.classList.add('hidden');
+        welcomeScreen.style.display = 'none';
+        chatContainer.classList.remove('hidden');
+        chatContainer.style.display = 'flex';
+        chatContainer.style.flexDirection = 'column';
+        chatContainer.innerHTML = '';
+        (chat.messages || []).forEach((m, idx) => {
+            const role = (m.role === 'model' || m.role === 'assistant') ? 'model' : (m.role || 'user');
+            appendMessage(role, m.content || '', idx, m.images || [], false);
+        });
+        setChatChromeVisible(true);
+        closeSidebarIfOpen();
+        renderHistory();
+    }
+
+    function appendMessage(role, content, msgIndex, images, animateTyping, isError) {
+        const wrap = document.createElement('div');
+        if (role === 'system') {
+            const sys = document.createElement('div');
+            sys.className = 'msg-system';
+            if (isError) {
+                const img = document.createElement('img');
+                img.src = 'koala-error.png';
+                img.alt = '';
+                img.className = 'msg-system-koala';
+                img.onerror = function () { this.style.display = 'none'; };
+                sys.appendChild(img);
+            }
+            const span = document.createElement('span');
+            span.textContent = content || '';
+            sys.appendChild(span);
+            wrap.className = 'flex justify-center';
+            wrap.appendChild(sys);
+            chatContainer.appendChild(wrap);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return wrap;
+        }
+        const isUser = role === 'user';
+        wrap.className = (isUser ? 'flex justify-end' : 'flex justify-start') + ' fade-in';
+        const bubble = document.createElement('div');
+        bubble.className = isUser ? 'msg-user' : 'msg-bot';
+        if (images && images.length) {
+            const imgs = document.createElement('div');
+            imgs.className = 'flex flex-wrap gap-2 mb-2';
+            images.forEach(src => {
+                if (typeof src === 'string' && (src.startsWith('data:') || src.startsWith('http'))) {
+                    const im = document.createElement('img');
+                    im.src = src; im.alt = ''; im.style.maxWidth = '180px'; im.style.borderRadius = '0.75rem';
+                    imgs.appendChild(im);
+                }
+            });
+            if (imgs.children.length) bubble.appendChild(imgs);
+        }
+        const textEl = document.createElement('div');
+        textEl.className = isUser ? 'msg-text user-msg-text' : 'msg-text';
+        bubble.appendChild(textEl);
+
+        if (isUser && typeof msgIndex === 'number' && msgIndex >= 0) {
+            const chatForEdit = conversations.find(c => String(c.id) === String(currentChatId)) || ephemeralChat;
+            let lastUserIdx = msgIndex;
+            if (chatForEdit && chatForEdit.messages) {
+                for (let ui = chatForEdit.messages.length - 1; ui >= 0; ui--) {
+                    if (chatForEdit.messages[ui] && chatForEdit.messages[ui].role === 'user') { lastUserIdx = ui; break; }
+                }
+            }
+            if (msgIndex === lastUserIdx) {
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'msg-edit-btn';
+                editBtn.title = t('editTitle');
+                editBtn.innerHTML = '<i data-lucide="pencil" class="w-3.5 h-3.5"></i>';
+                editBtn.addEventListener('click', (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    startEditMessage(msgIndex, bubble, editBtn);
+                });
+                bubble.appendChild(editBtn);
+            }
+        }
+        wrap.appendChild(bubble);
+        chatContainer.appendChild(wrap);
+
+        function paintFull() {
+            if (!isUser && typeof marked !== 'undefined' && marked.parse) {
+                try { textEl.innerHTML = marked.parse(content || ''); } catch (_) { textEl.textContent = content || ''; }
+            } else textEl.textContent = content || '';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        if (animateTyping && !isUser && content) {
+            const full = String(content);
+            let i = 0;
+            const step = full.length > 400 ? 3 : 2;
+            textEl.textContent = '';
+            (function tick() {
+                if (i >= full.length) { paintFull(); safeCreateIcons(); return; }
+                i = Math.min(full.length, i + step);
+                textEl.textContent = full.slice(0, i);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                setTimeout(tick, 12);
+            })();
+        } else {
+            paintFull();
+            safeCreateIcons();
+        }
+        return wrap;
+    }
+
+    async function gerarResposta(chat) {
+        userStopFlag = false;
+        setGenerating(true);
+        showThinking();
+        try {
+            abortController = new AbortController();
+            let responseText = await fetchAI(chat.messages, abortController.signal);
+            responseText = stripReasoningFromText(responseText);
+            const cleaned = limparRepeticoesExcessivas(responseText);
+            if (cleaned && cleaned.trim()) responseText = cleaned;
+            responseText = trimIncompleteTail(responseText);
+            hideThinking();
+            if (!responseText || !String(responseText).trim()) throw new Error('empty');
+            chat.messages.push({ role: 'model', content: responseText });
+            appendMessage('model', responseText, undefined, null, true);
+            if (pendingLowMsgsSystem) {
+                pendingLowMsgsSystem = false;
+                appendMessage('system', t('msgsRunningLow'));
+            }
+            if (pendingExhaustedSystem) {
+                pendingExhaustedSystem = false;
+                switchToLite(null);
+                appendMessage('system', t('msgsExhaustedLite'), undefined, null, false, true);
+            }
+            await salvarConversaAtual(chat);
+        } catch (error) {
+            hideThinking();
+            const aborted = error && (error.name === 'AbortError' || String(error.message || '').toLowerCase().includes('abort'));
+            if (aborted && userStopFlag) appendMessage('system', t('stopReply'));
+            else appendMessage('system', t('replyFail'), undefined, null, false, true);
+            userStopFlag = false;
+        } finally {
+            hideThinking();
+            setGenerating(false);
+            abortController = null;
+        }
+    }
+
+    function startEditMessage(msgIndex, bubbleDiv, editBtn) {
+        const chat = conversations.find(c => String(c.id) === String(currentChatId)) || ephemeralChat;
+        if (!chat || !chat.messages[msgIndex] || bubbleDiv.classList.contains('editing')) return;
+        const originalText = chat.messages[msgIndex].content || '';
+        const textEl = bubbleDiv.querySelector('.user-msg-text') || bubbleDiv.querySelector('.msg-text');
+        if (!textEl) return;
+        bubbleDiv.classList.add('editing');
+        textEl.contentEditable = 'true';
+        textEl.focus();
+        editBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i>';
+        safeCreateIcons();
+        let done = false;
+        function finishVisual() {
+            textEl.contentEditable = 'false';
+            bubbleDiv.classList.remove('editing');
+            editBtn.innerHTML = '<i data-lucide="pencil" class="w-3.5 h-3.5"></i>';
+            safeCreateIcons();
+        }
+        async function confirm() {
+            if (done) return;
+            done = true;
+            const newText = (textEl.innerText || '').trim();
+            finishVisual();
+            if (!newText || newText === originalText.trim()) { textEl.innerText = originalText; return; }
+            textEl.innerText = newText;
+            chat.messages[msgIndex].content = newText;
+            chat.messages = chat.messages.slice(0, msgIndex + 1);
+            const msgDiv = bubbleDiv.parentElement;
+            let next = msgDiv ? msgDiv.nextElementSibling : null;
+            while (next) { const rm = next; next = next.nextElementSibling; rm.remove(); }
+            await salvarConversaAtual(chat);
+            await gerarResposta(chat);
+        }
+        textEl.addEventListener('keydown', (ke) => {
+            if (ke.key === 'Enter' && !ke.shiftKey) { ke.preventDefault(); confirm(); }
+            if (ke.key === 'Escape') { done = true; finishVisual(); textEl.innerText = originalText; }
+        });
+        editBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); confirm(); };
+    }
+
+    async function enviarMensagem() {
+        try {
+            if (isGenerating) { userStopFlag = true; if (abortController) abortController.abort(); return; }
+            if (sendLock) return;
+            sendLock = true;
+            const text = (userInput && userInput.value ? userInput.value : '').trim();
+            const anexos = pendingAttachments.slice();
+            if (!text && !anexos.length) { sendLock = false; return; }
+            if (isRecording) stopRecording();
+
+            let fullText = text;
+            const imageUrls = [];
+            anexos.forEach(att => {
+                if (att.kind === 'text') fullText += (fullText ? '\n\n' : '') + '--- ' + att.name + ' ---\n' + att.text;
+                else if (att.kind === 'image' && att.dataUrl) imageUrls.push(att.dataUrl);
+            });
+            if (imageUrls.length && !VISION_MODELS.has(currentAiModel)) {
+                currentAiModel = VISION_MODEL;
+                localStorage.setItem('app_ai_model', currentAiModel);
+                updateModelMenuActive();
+            }
+            userInput.value = '';
+            pendingAttachments = [];
+            renderAttachmentsPreview();
+
+            welcomeScreen.classList.add('hidden');
+            welcomeScreen.style.display = 'none';
+            chatContainer.classList.remove('hidden');
+            chatContainer.style.display = 'flex';
+            chatContainer.style.flexDirection = 'column';
+            setChatChromeVisible(true);
+
+            let chat = null;
+            if (confidentialMode) {
+                if (!ephemeralChat || !currentChatId) {
+                    currentChatId = 'conf_' + Date.now();
+                    ephemeralChat = { id: currentChatId, title: (text || 'Chat').slice(0, 30), messages: [], _confidential: true };
+                }
+                chat = ephemeralChat;
+            } else {
+                if (!currentChatId) {
+                    currentChatId = String(Date.now());
+                    chat = { id: currentChatId, title: (text || 'Nova conversa').slice(0, 30), messages: [] };
+                    conversations.push(chat);
+                } else {
+                    chat = conversations.find(c => String(c.id) === String(currentChatId));
+                    if (!chat) {
+                        chat = { id: currentChatId, title: (text || 'Nova conversa').slice(0, 30), messages: [] };
+                        conversations.push(chat);
+                    }
+                }
+            }
+            const userMsg = { role: 'user', content: fullText || (imageUrls.length ? 'Analise a(s) imagem(ns).' : '') };
+            if (imageUrls.length) userMsg.images = imageUrls;
+            chat.messages.push(userMsg);
+            appendMessage('user', userMsg.content, chat.messages.length - 1, imageUrls, false);
+            renderHistory();
+            salvarConversaAtual(chat).catch(() => {});
+            registerPreciseMessage();
+            await gerarResposta(chat);
+        } catch (err) {
+            setGenerating(false);
+            hideThinking();
+            appendMessage('system', t('replyFail'), undefined, null, false, true);
+        } finally {
+            sendLock = false;
+        }
+    }
+
+    function startNewChat() {
+        currentChatId = null;
+        ephemeralChat = null;
+        chatContainer.innerHTML = '';
+        chatContainer.classList.add('hidden');
+        chatContainer.style.display = 'none';
+        welcomeScreen.classList.remove('hidden');
+        welcomeScreen.style.display = 'flex';
+        hideMainPanels();
+        setChatChromeVisible(true);
+        userInput.value = '';
+        closeSidebarIfOpen();
+        renderHistory();
+        applyI18n();
+    }
+
+    function stopRecording() {
+        try { if (recognition) recognition.stop(); } catch (_) {}
+        isRecording = false;
+        const mic = document.getElementById('micBtn');
+        if (mic) mic.classList.remove('recording');
+    }
+    async function startRecording() {
+        if (micStarting || isRecording) return;
+        micStarting = true;
+        try {
+            const policyApi = document.permissionsPolicy || document.featurePolicy;
+            if (policyApi && typeof policyApi.allowsFeature === 'function' && !policyApi.allowsFeature('microphone')) {
+                showToast(t('micPolicyBlocked'));
+                return;
+            }
+
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                    showToast(t('micRequiresHttps'));
+                } else {
+                    showToast(t('micUnsupported'));
+                }
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (stream && typeof stream.getTracks === 'function') {
+                    stream.getTracks().forEach((track) => track.stop());
+                }
+            } catch (err) {
+                const name = err && err.name ? err.name : '';
+                const msg = err && err.message ? String(err.message).toLowerCase() : '';
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+                    if (msg.includes('policy') || msg.includes('permissions policy') || msg.includes('feature policy')) {
+                        showToast(t('micPolicyBlocked'));
+                    } else {
+                        showToast(t('micDenied'));
+                    }
+                } else if (name === 'SecurityError') {
+                    showToast(window.isSecureContext ? t('micPolicyBlocked') : t('micRequiresHttps'));
+                } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+                    showToast(t('micNotFound'));
+                } else if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+                    showToast(t('micBusy'));
+                } else {
+                    showToast(t('micError'));
+                }
+                return;
+            }
+
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                showToast(t('micUnsupported'));
+                return;
+            }
+
+            recognition = new SR();
+            recognition.interimResults = false;
+            recognition.lang = appLang === 'en-US' ? 'en-US' : (appLang === 'es-ES' ? 'es-ES' : (appLang === 'pt-PT' ? 'pt-PT' : 'pt-BR'));
+            recognition.onstart = () => {
+                isRecording = true;
+                const mic = document.getElementById('micBtn');
+                if (mic) mic.classList.add('recording');
+            };
+            recognition.onend = () => {
+                isRecording = false;
+                const mic = document.getElementById('micBtn');
+                if (mic) mic.classList.remove('recording');
+            };
+            recognition.onerror = (event) => {
+                isRecording = false;
+                const mic = document.getElementById('micBtn');
+                if (mic) mic.classList.remove('recording');
+                const code = event && event.error ? event.error : '';
+                if (code === 'not-allowed' || code === 'service-not-allowed') {
+                    showToast(t('micDenied'));
+                } else if (code === 'audio-capture') {
+                    showToast(t('micNotFound'));
+                } else if (code !== 'aborted' && code !== 'no-speech') {
+                    showToast(t('micError'));
+                }
+            };
+            recognition.onresult = (event) => {
+                let said = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) said += event.results[i][0].transcript;
+                if (said) userInput.value = (userInput.value ? userInput.value + ' ' : '') + said.trim();
+            };
+            try {
+                recognition.start();
+            } catch (_) {
+                isRecording = false;
+                const mic = document.getElementById('micBtn');
+                if (mic) mic.classList.remove('recording');
+                showToast(t('micError'));
+            }
+        } finally {
+            micStarting = false;
+        }
+    }
+
+    async function performLogout() {
+        pararSincronizacaoEmTempoReal();
+        currentUser = null;
+        authBackend = 'local';
+        clearLocalSession();
+        try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (_) {}
+        conversations = [];
+        currentChatId = null;
+        userPlan = 'baby';
+        resetAuthForm();
+        loadUserPrefs();
+        updatePlanBadge();
+        renderAccountBlock();
+        renderHistory();
+        startNewChat();
+    }
+
+    async function performDeleteAccount() {
+        const email = userEmailKey();
+        if (!email) return;
+
+        if (authBackend === 'supabase' && supabaseClient) {
+            try {
+                const { data } = await supabaseClient.auth.getSession();
+                const token = data && data.session && data.session.access_token;
+                if (token) {
+                    await fetch('/api/delete-account', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: 'Bearer ' + token
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn('delete-account api:', e);
+            }
+        }
+
+        try {
+            const users = loadLocalUsers();
+            if (users[email]) {
+                delete users[email];
+                saveLocalUsers(users);
+            }
+            localStorage.removeItem('koalla_chats_' + email);
+            localStorage.removeItem('koalla_plan_' + email);
+            localStorage.removeItem('koalla_usage_v3_' + email);
+            localStorage.removeItem('koalla_prefs_' + email);
+        } catch (_) {}
+
+        await performLogout();
+        showToast(t('accountDeleted'));
+    }
+
+    function bindAccountModals() {
+        const logoutBtn = document.getElementById('logoutBtn');
+        const logoutModal = document.getElementById('logoutConfirmModal');
+        const cancelLogout = document.getElementById('cancelLogoutBtn');
+        const confirmLogout = document.getElementById('confirmLogoutBtn');
+
+        if (logoutBtn && logoutModal) {
+            logoutBtn.addEventListener('click', () => {
+                logoutModal.classList.remove('hidden');
+                logoutModal.classList.add('flex');
+            });
+            cancelLogout.addEventListener('click', () => {
+                logoutModal.classList.add('hidden');
+                logoutModal.classList.remove('flex');
+            });
+            logoutModal.addEventListener('click', (e) => {
+                if (e.target === logoutModal) {
+                    logoutModal.classList.add('hidden');
+                    logoutModal.classList.remove('flex');
+                }
+            });
+            confirmLogout.addEventListener('click', async () => {
+                logoutModal.classList.add('hidden');
+                logoutModal.classList.remove('flex');
+                await performLogout();
+            });
+        }
+
+        const delBtn = document.getElementById('deleteAccountBtn');
+        const delModal = document.getElementById('deleteAccountConfirmModal');
+        const cancelDel = document.getElementById('cancelDeleteAccountBtn');
+        const confirmDel = document.getElementById('confirmDeleteAccountBtn');
+
+        if (delBtn && delModal) {
+            delBtn.addEventListener('click', () => {
+                delModal.classList.remove('hidden');
+                delModal.classList.add('flex');
+            });
+            cancelDel.addEventListener('click', () => {
+                delModal.classList.add('hidden');
+                delModal.classList.remove('flex');
+            });
+            delModal.addEventListener('click', (e) => {
+                if (e.target === delModal) {
+                    delModal.classList.add('hidden');
+                    delModal.classList.remove('flex');
+                }
+            });
+            confirmDel.addEventListener('click', async () => {
+                delModal.classList.add('hidden');
+                delModal.classList.remove('flex');
+                await performDeleteAccount();
+            });
+        }
+    }
+
+    function bindAll() {
+        document.getElementById('menuBtn').addEventListener('click', toggleSidebar);
+        document.getElementById('overlay').addEventListener('click', closeSidebarIfOpen);
+        document.getElementById('newChatBtn').addEventListener('click', (e) => { e.preventDefault(); startNewChat(); });
+
+        document.getElementById('sendBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (isGenerating) { userStopFlag = true; if (abortController) abortController.abort(); return; }
+            enviarMensagem();
+        });
+        document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); enviarMensagem(); });
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!isGenerating) enviarMensagem(); }
+        });
+        document.getElementById('micBtn').addEventListener('click', () => { if (isRecording) stopRecording(); else startRecording(); });
+
+        document.getElementById('themeLightBtn').addEventListener('click', () => applyTheme(false));
+        document.getElementById('themeDarkBtn').addEventListener('click', () => applyTheme(true));
+
+        document.getElementById('openSettingsBtn').addEventListener('click', () => { closeSidebarIfOpen(); showSettings(); });
+        document.getElementById('openSupportBtn').addEventListener('click', () => { closeSidebarIfOpen(); showSupport(); });
+        document.getElementById('openLangBtn').addEventListener('click', showLangScreen);
+        document.getElementById('openPersonalizeBtn').addEventListener('click', showPersonalizeScreen);
+        document.getElementById('openPlansBtn').addEventListener('click', () => showPlans(false));
+        document.getElementById('openLimitsBtn').addEventListener('click', showLimitsScreen);
+
+        document.getElementById('settingsBackBtn').addEventListener('click', leaveSettingsToChat);
+        document.getElementById('langBackBtn').addEventListener('click', showSettings);
+        document.getElementById('personalizeBackBtn').addEventListener('click', showSettings);
+        document.getElementById('plansBackBtn').addEventListener('click', showSettings);
+        document.getElementById('limitsBackBtn').addEventListener('click', showSettings);
+        document.getElementById('plansSkipBtn').addEventListener('click', leaveSettingsToChat);
+        document.getElementById('supportBackBtn').addEventListener('click', leaveSettingsToChat);
+
+        setupReasoningMenu();
+        setupConfidentialBtn();
+        setupPrefModal();
+        initPrefToggle();
+        bindAccountModals();
+    }
+
+    function bindAuth() {
+        const form = document.getElementById('authForm');
+        if (!form) return;
+
+        const togglePw = document.getElementById('togglePasswordBtn');
+        const pwInput = document.getElementById('authPasswordInput');
+        if (togglePw && pwInput) {
+            togglePw.addEventListener('click', () => {
+                const isHidden = pwInput.type === 'password';
+                pwInput.type = isHidden ? 'text' : 'password';
+                togglePw.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+                safeCreateIcons();
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = (document.getElementById('authEmailInput').value || '').trim().toLowerCase();
+            const senha = document.getElementById('authPasswordInput').value || '';
+            const nome = (document.getElementById('authNameInput').value || '').trim();
+
+            if (!email || !email.includes('@')) { showAuthError(t('authEmailInvalid')); return; }
+            if (senha.length < 6) { showAuthError(t('authPassTooShort')); return; }
+
+            try {
+                if (authMode === 'create') {
+                    let sbSuccess = false;
+                    try {
+                        const res = await trySupabaseSignUp(email, senha, nome);
+                        if (res && res.data && res.data.user) {
+                            if (!res.data.session) {
+                                showToast(t('authConfirmEmailSent'));
+                                showAuthScreen('login');
+                                return;
+                            }
+                            currentUser = res.data.user;
+                            authBackend = 'supabase';
+                            clearLocalSession();
+                            sbSuccess = true;
+                        }
+                    } catch (sbErr) {
+                        if (!isNetworkOrNoSupabaseError(sbErr)) {
+                            showAuthError(traduzErroAuth(sbErr));
+                            return;
+                        }
+                    }
+                    if (!sbSuccess) {
+                        await localSignUp(email, senha, nome);
+                    }
+                } else {
+                    let sbSuccess = false;
+                    try {
+                        const res = await trySupabaseSignIn(email, senha);
+                        if (res && res.data && res.data.user) {
+                            currentUser = res.data.user;
+                            authBackend = 'supabase';
+                            clearLocalSession();
+                            sbSuccess = true;
+                        }
+                    } catch (sbErr) {
+                        try {
+                            await localSignIn(email, senha);
+                            sbSuccess = true;
+                        } catch (_) {
+                            showAuthError(traduzErroAuth(sbErr));
+                            return;
+                        }
+                    }
+                    if (!sbSuccess) {
+                        await localSignIn(email, senha);
+                    }
+                }
+
+                await onUserAuthenticated();
+                resetAuthForm();
+                const screen = document.getElementById('authScreen');
+                if (screen) { screen.classList.add('hidden'); screen.style.display = 'none'; }
+                showPlans(true);
+            } catch (err) {
+                showAuthError(traduzErroAuth(err));
+            }
+        });
+
+        document.getElementById('authBackBtn').addEventListener('click', hideAuthScreen);
+    }
+
+    async function onUserAuthenticated() {
+        conversations = [];
+        currentChatId = null;
+        loadUserPrefs();
+        loadSavedPlanForUser();
+        loadLocalConversations();
+        renderAccountBlock();
+        renderHistory();
+
+        if (authBackend === 'supabase' && currentUser && currentUser.id) {
+            const remote = await carregarConversasDoServidor();
+            if (Array.isArray(remote)) {
+                conversations = filterDeletedChats(remote);
+                saveLocalConversations();
+                renderHistory();
+            }
+            iniciarSincronizacaoEmTempoReal();
+        }
+        await syncPlanFromServer();
+    }
+
+    async function initApp() {
+        applyTheme(localStorage.getItem('koalla_theme') === 'dark');
+        document.documentElement.lang = appLang;
+        bindAll();
+        bindAuth();
+
+        let restored = false;
+        const sb = initSupabaseClient();
+        if (sb && sb.auth) {
+            try {
+                const res = await sb.auth.getSession();
+                const session = res && res.data && res.data.session;
+                if (session && session.user) {
+                    currentUser = session.user;
+                    authBackend = 'supabase';
+                    restored = true;
+                }
+            } catch (_) {}
+        }
+        if (!restored) {
+            const localSess = getLocalSession();
+            if (localSess && localSess.email) {
+                currentUser = localSess;
+                authBackend = 'local';
+            }
+        }
+
+        if (currentUser) {
+            await onUserAuthenticated();
+        } else {
+            loadSavedPlanForUser();
+            renderAccountBlock();
+            renderHistory();
+        }
+        applyI18n();
+        safeCreateIcons();
+    }
+
+    initApp();
+</script>
+</body>
+</html>
